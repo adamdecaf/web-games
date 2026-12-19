@@ -47,6 +47,9 @@
       height: 100dvh;
       display: block;
       touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
     #hud {
       position: fixed;
@@ -271,6 +274,11 @@
       strata: null, hint: "", gusher: false
     };
 
+    const RIG_GRAB_R = 44;
+    const NODE_GRAB_R = 28;
+    const SCAN_NODE_GRAB_R = 18;
+    const PIPE_DRAG_MIN = 16;
+
     function mulberry32(a) {
       return function() {
         a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -445,7 +453,7 @@
       sheet.innerHTML = `
         <h1>Oil Rush</h1>
         <p>Scan the frontier soil, raise derricks, lay pipe into hidden crude, and sell to the higher-paying buyer before the season ends.</p>
-        <p>Scan underground, place a rig, drag pipe from the drillhead into a pocket, then buy a wagon to haul oil to market.</p>
+        <p>Scan underground, place a rig, drag pipe from the brass collar under the derrick into a pocket, then buy a wagon to haul oil to market.</p>
         <div class="overlay-actions">
           <button class="overlay-btn" id="startBtn" type="button">Start Drilling</button>
         </div>`;
@@ -607,6 +615,27 @@
       return best;
     }
 
+    function rigConnectionAt(x, y, maxD) {
+      let best = null, bd = maxD;
+      for (const n of state.nodes) {
+        if (n.kind !== "rig") continue;
+        const d = dist(n.x, n.y, x, y);
+        if (d < bd) { bd = d; best = n; }
+      }
+      return best;
+    }
+
+    function beginPipe(node, p) {
+      state.pipeStart = node;
+      state.pipePreview = { x1: node.x, y1: node.y, x2: p.x, y2: p.y };
+      state.selectedNode = null;
+    }
+
+    function doScan(x, y) {
+      state.scans.push({ x, y, r: 8 });
+      sfx("scan");
+    }
+
     function inRock(x, y) {
       return state.rocks.some(r => ((x - r.x) ** 2) / (r.rx ** 2) + ((y - r.y) ** 2) / (r.ry ** 2) <= 1);
     }
@@ -635,14 +664,15 @@
     }
 
     function tryPlaceRig(x) {
-      if (surfaceBlocked(x)) { toast("Need clear ground away from the buyers"); sfx("deny"); return; }
-      if (state.cash < RIG_COST) { toast("Not enough cash for a rig"); sfx("deny"); return; }
+      if (surfaceBlocked(x)) { toast("Need clear ground away from the buyers"); sfx("deny"); return null; }
+      if (state.cash < RIG_COST) { toast("Not enough cash for a rig"); sfx("deny"); return null; }
       state.cash -= RIG_COST;
-      const rig = { x, oil: 0, pump: 0, gush: 0 };
+      const rig = { x, oil: 0, pump: 0, gush: 0, placedAt: performance.now() };
       state.rigs.push(rig);
-      addNode(x, layout.surfaceY + 16, "rig", rig);
+      const node = addNode(x, layout.surfaceY + 16, "rig", rig);
       sfx("place"); sfx("drill");
       syncHud();
+      return node;
     }
 
     function tryPlaceTank(x) {
@@ -904,7 +934,7 @@
       let h = "Scan underground, then place a rig and lay pipe into a pocket.";
       if (!state.pockets.some(p => p.revealed)) h = "Select Scan and tap underground to find oil.";
       else if (!state.rigs.length) h = "Oil located. Select Rig and tap the surface above a pocket.";
-      else if (!state.pockets.some(p => p.connected)) h = "Select Pipe, drag from the drillhead down into a pocket.";
+      else if (!state.pockets.some(p => p.connected)) h = "Drag from the brass collar under a rig down into a pocket.";
       else if (!state.wagons.length) h = "Buy a wagon so horses can haul crude to the buyers.";
       else if (state.sellMode === "hold" && !state.tanks.length) h = "Hold mode needs a silo. Build one on the surface.";
       else h = "Watch left and right prices. Switch sell mode or hold oil in silos.";
@@ -1007,6 +1037,37 @@
       ctx.moveTo(r.x, layout.surfaceY - 8);
       ctx.lineTo(r.x, layout.surfaceY + 16);
       ctx.stroke();
+      const cy = layout.surfaceY + 16;
+      ctx.fillStyle = "#8a7040";
+      ctx.beginPath();
+      ctx.ellipse(r.x, cy, 9.5, 5.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#e0c48a";
+      ctx.lineWidth = 1.7;
+      ctx.stroke();
+      ctx.fillStyle = "#2c343c";
+      ctx.beginPath();
+      ctx.arc(r.x, cy, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#e8a317";
+      ctx.beginPath();
+      ctx.arc(r.x, cy, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(224,196,138,0.72)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(r.x, cy, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      const placedAge = r.placedAt ? (performance.now() - r.placedAt) / 1000 : 99;
+      if (placedAge < 3.2) {
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 130);
+        const fade = 1 - placedAge / 3.2;
+        ctx.strokeStyle = "rgba(232,163,23," + (0.22 + 0.58 * pulse * fade) + ")";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(r.x, cy, 12 + pulse * 8, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.fillStyle = "#1a120c";
       ctx.fillRect(r.x - 10, layout.surfaceY - 6, 20, 5);
       ctx.fillStyle = "#e8a317";
@@ -1141,6 +1202,20 @@
         ctx.lineTo(state.pipePreview.x2, state.pipePreview.y2);
         ctx.stroke();
         ctx.setLineDash([]);
+        const plen = dist(state.pipePreview.x1, state.pipePreview.y1, state.pipePreview.x2, state.pipePreview.y2);
+        if (plen >= 14) {
+          const cost = Math.ceil(plen * PIPE_RATE);
+          const lx = clamp(state.pipePreview.x2 + 12, 28, W - 28);
+          const ly = clamp(state.pipePreview.y2 - 12, layout.surfaceY + 22, H - layout.tools - 12);
+          ctx.fillStyle = "rgba(20,14,10,0.82)";
+          ctx.beginPath();
+          ctx.roundRect(lx - 18, ly - 11, 36, 18, 8);
+          ctx.fill();
+          ctx.fillStyle = state.cash >= cost ? "#f6e27a" : "#f0a090";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("$" + cost, lx, ly + 3);
+        }
       }
       for (const p of state.particles) {
         if (p.kind !== "drop" || !p.path.length) continue;
@@ -1222,55 +1297,115 @@
     function underground(y) { return y > layout.surfaceY + 8 && y < H - layout.tools; }
 
     let dragging = false;
+    let activePointer = null;
+    let downPos = null;
+    let pendingScan = null;
 
-    function handleDown(e) {
-      if (e.target !== canvas) return;
-      e.preventDefault();
-      unlockAudio();
-      if (!state.started || state.paused) return;
-      const p = pointerPos(e);
-      dragging = true;
-      if (state.tool === "scan" && underground(p.y)) {
-        state.scans.push({ x: p.x, y: p.y, r: 8 });
-        sfx("scan");
-      } else if (state.tool === "rig" && onSurface(p.y)) tryPlaceRig(p.x);
-      else if (state.tool === "tank" && onSurface(p.y)) tryPlaceTank(p.x);
-      else if (state.tool === "wagon") tryBuyWagon();
-      else if (state.tool === "pipe") {
-        const n = nearestNode(p.x, p.y, 24);
-        if (n) {
-          state.pipeStart = n;
-          state.pipePreview = { x1: n.x, y1: n.y, x2: p.x, y2: p.y };
-        } else if (state.selectedNode) {
-          commitPipe(state.selectedNode.x, state.selectedNode.y, p.x, p.y);
-          state.selectedNode = null;
-        } else toast("Start from a drillhead or pipe joint");
-      }
-    }
-
-    function handleMove(e) {
-      if (!dragging || state.tool !== "pipe" || !state.pipeStart) return;
-      e.preventDefault();
-      const p = pointerPos(e);
-      state.pipePreview = { x1: state.pipeStart.x, y1: state.pipeStart.y, x2: p.x, y2: Math.max(p.y, layout.surfaceY + 10) };
-    }
-
-    function handleUp(e) {
-      if (!dragging) return;
-      dragging = false;
-      if (state.tool === "pipe" && state.pipeStart && state.pipePreview) {
-        const dx = state.pipePreview.x2 - state.pipeStart.x;
-        const dy = state.pipePreview.y2 - state.pipeStart.y;
-        if (Math.hypot(dx, dy) > 16) commitPipe(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2);
-        else state.selectedNode = state.pipeStart;
+    function finishPipeGesture() {
+      if (state.pipeStart && state.pipePreview && downPos) {
+        const moved = dist(downPos.x, downPos.y, state.pipePreview.x2, state.pipePreview.y2);
+        const fromNode = dist(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2);
+        const draggedOut = moved > PIPE_DRAG_MIN && fromNode > 14;
+        if (draggedOut) {
+          commitPipe(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2);
+        } else if (state.tool === "pipe" && fromNode <= PIPE_DRAG_MIN) {
+          state.selectedNode = state.pipeStart;
+        }
       }
       state.pipeStart = null;
       state.pipePreview = null;
     }
 
-    canvas.addEventListener("pointerdown", handleDown);
-    canvas.addEventListener("pointermove", handleMove);
+    function handleDown(e) {
+      if (e.target !== canvas) return;
+      if (e.isPrimary === false) return;
+      if (activePointer != null && e.pointerId !== activePointer) return;
+      e.preventDefault();
+      unlockAudio();
+      if (!state.started || state.paused) return;
+      const p = pointerPos(e);
+      dragging = true;
+      activePointer = e.pointerId;
+      downPos = p;
+      pendingScan = null;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+      const rigNode = rigConnectionAt(p.x, p.y, RIG_GRAB_R);
+      if (rigNode) {
+        beginPipe(rigNode, p);
+        return;
+      }
+
+      if (state.tool === "pipe") {
+        const n = nearestNode(p.x, p.y, NODE_GRAB_R);
+        if (n) beginPipe(n, p);
+        else if (state.selectedNode) {
+          commitPipe(state.selectedNode.x, state.selectedNode.y, p.x, p.y);
+          state.selectedNode = null;
+        } else toast("Start from a drillhead or pipe joint");
+        return;
+      }
+
+      if (underground(p.y) && state.tool !== "scan") {
+        const n = nearestNode(p.x, p.y, NODE_GRAB_R);
+        if (n) {
+          beginPipe(n, p);
+          return;
+        }
+      }
+
+      if (state.tool === "scan" && underground(p.y)) {
+        const n = nearestNode(p.x, p.y, SCAN_NODE_GRAB_R);
+        if (n) pendingScan = { x: p.x, y: p.y, node: n };
+        else doScan(p.x, p.y);
+        return;
+      }
+
+      if (state.tool === "rig" && onSurface(p.y)) {
+        const node = tryPlaceRig(p.x);
+        if (node) beginPipe(node, p);
+        return;
+      }
+      if (state.tool === "tank" && onSurface(p.y)) tryPlaceTank(p.x);
+      else if (state.tool === "wagon") tryBuyWagon();
+    }
+
+    function handleMove(e) {
+      if (!dragging) return;
+      if (activePointer != null && e.pointerId !== activePointer) return;
+      e.preventDefault();
+      const p = pointerPos(e);
+      if (pendingScan && downPos && dist(downPos.x, downPos.y, p.x, p.y) > 12) {
+        beginPipe(pendingScan.node, p);
+        pendingScan = null;
+      }
+      if (!state.pipeStart) return;
+      state.pipePreview = { x1: state.pipeStart.x, y1: state.pipeStart.y, x2: p.x, y2: Math.max(p.y, layout.surfaceY + 10) };
+    }
+
+    function handleUp(e) {
+      if (!dragging) return;
+      if (e && activePointer != null && e.pointerId != null && e.pointerId !== activePointer) return;
+      dragging = false;
+      if (pendingScan) {
+        doScan(pendingScan.x, pendingScan.y);
+        pendingScan = null;
+      } else {
+        finishPipeGesture();
+      }
+      if (activePointer != null) {
+        try { canvas.releasePointerCapture(activePointer); } catch (_) {}
+      }
+      activePointer = null;
+      downPos = null;
+      state.pipeStart = null;
+      state.pipePreview = null;
+    }
+
+    canvas.addEventListener("pointerdown", handleDown, { passive: false });
+    window.addEventListener("pointermove", handleMove, { passive: false });
     window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
     canvas.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
     document.addEventListener("touchmove", e => { if (e.target === canvas || e.target === document.body) e.preventDefault(); }, { passive: false });
     document.addEventListener("gesturestart", e => e.preventDefault());
@@ -1306,10 +1441,13 @@
           tanks: state.tanks.map(t => ({ x: t.x, oil: t.oil })),
           wagons: state.wagons.map(w => ({ x: w.x, oil: w.oil })),
           pipes: state.pipes.length,
+          pipeEnds: state.pipes.map(p => ({ x1: p.a.x, y1: p.a.y, x2: p.b.x, y2: p.b.y, aKind: p.a.kind, bKind: p.b.kind })),
+          nodes: state.nodes.map(n => ({ x: n.x, y: n.y, kind: n.kind })),
+          connections: state.rigs.map(r => ({ x: r.x, y: layout.surfaceY + 16 })),
           pockets: state.pockets.map(p => ({ x: p.x, y: p.y, rx: p.rx, ry: p.ry, oil: p.oil, revealed: p.revealed, connected: p.connected })),
           prices: { left: state.left.price, right: state.right.price },
           month: state.month, surfaceY: layout.surfaceY, tool: state.tool,
-          sellMode: state.sellMode, W, H
+          sellMode: state.sellMode, W, H, toolsTop: H - layout.tools
         };
       },
       start() { beginLevel(false); },
