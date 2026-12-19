@@ -47,6 +47,9 @@
       height: 100dvh;
       display: block;
       touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
     #hud {
       position: fixed;
@@ -271,6 +274,13 @@
       strata: null, hint: "", gusher: false
     };
 
+    const RIG_GRAB_R = 44;
+    const NODE_GRAB_R = 38;
+    const PIPE_SEG_GRAB_R = 38;
+    const SCAN_NODE_GRAB_R = 22;
+    const PIPE_DRAG_MIN = 16;
+    const PIPE_END_SNAP_R = 28;
+
     function mulberry32(a) {
       return function() {
         a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -445,7 +455,7 @@
       sheet.innerHTML = `
         <h1>Oil Rush</h1>
         <p>Scan the frontier soil, raise derricks, lay pipe into hidden crude, and sell to the higher-paying buyer before the season ends.</p>
-        <p>Scan underground, place a rig, drag pipe from the drillhead into a pocket, then buy a wagon to haul oil to market.</p>
+        <p>Scan underground, place a rig, drag pipe from the brass collar under the derrick into a pocket, then buy a wagon to haul oil to market.</p>
         <div class="overlay-actions">
           <button class="overlay-btn" id="startBtn" type="button">Start Drilling</button>
         </div>`;
@@ -523,6 +533,35 @@
       document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === "auto"));
     }
 
+    const ROCK_POCKET_MARGIN = 14;
+
+    function pocketPad(p) {
+      let rx = p.rx + 6, ry = p.ry + 6;
+      for (const b of p.blobs || []) {
+        rx = Math.max(rx, Math.abs(b.dx) + b.rx);
+        ry = Math.max(ry, Math.abs(b.dy) + b.ry);
+      }
+      return { rx, ry };
+    }
+
+    function shapesSeparated(a, b, margin) {
+      const arx = a.rx + margin * 0.5, ary = a.ry + margin * 0.5;
+      const brx = b.rx + margin * 0.5, bry = b.ry + margin * 0.5;
+      const dx = a.x - b.x, dy = a.y - b.y;
+      return (dx * dx) / ((arx + brx) ** 2) + (dy * dy) / ((ary + bry) ** 2) > 1;
+    }
+
+    function rockClearOfPockets(rock) {
+      return state.pockets.every(p => {
+        const pad = pocketPad(p);
+        return shapesSeparated(
+          { x: rock.x, y: rock.y, rx: rock.rx, ry: rock.ry },
+          { x: p.x, y: p.y, rx: pad.rx, ry: pad.ry },
+          ROCK_POCKET_MARGIN
+        );
+      });
+    }
+
     function generateLevel(seed) {
       const rng = mulberry32(seed);
       const ugTop = layout.surfaceY + 10;
@@ -545,12 +584,17 @@
       }
       const rockCount = 3 + Math.floor(rng() * 3);
       for (let i = 0; i < rockCount; i++) {
-        state.rocks.push({
-          x: 24 + rng() * (W - 48),
-          y: ugTop + 20 + rng() * (ugH - 40),
-          rx: 12 + rng() * 16,
-          ry: 8 + rng() * 12
-        });
+        let placed = null;
+        for (let attempt = 0; attempt < 48; attempt++) {
+          const rock = {
+            x: 24 + rng() * (W - 48),
+            y: ugTop + 20 + rng() * (ugH - 40),
+            rx: 12 + rng() * 16,
+            ry: 8 + rng() * 12
+          };
+          if (rockClearOfPockets(rock)) { placed = rock; break; }
+        }
+        if (placed) state.rocks.push(placed);
       }
     }
 
@@ -607,7 +651,29 @@
       return best;
     }
 
+    function rigConnectionAt(x, y, maxD) {
+      let best = null, bd = maxD;
+      for (const n of state.nodes) {
+        if (n.kind !== "rig") continue;
+        const d = dist(n.x, n.y, x, y);
+        if (d < bd) { bd = d; best = n; }
+      }
+      return best;
+    }
+
+    function beginPipe(node, p) {
+      state.pipeStart = node;
+      state.pipePreview = { x1: node.x, y1: node.y, x2: p.x, y2: p.y };
+      state.selectedNode = null;
+    }
+
+    function doScan(x, y) {
+      state.scans.push({ x, y, r: 8 });
+      sfx("scan");
+    }
+
     function inRock(x, y) {
+      if (pocketAt(x, y)) return false;
       return state.rocks.some(r => ((x - r.x) ** 2) / (r.rx ** 2) + ((y - r.y) ** 2) / (r.ry ** 2) <= 1);
     }
 
@@ -624,25 +690,85 @@
       return state.pockets.find(p => ((x - p.x) ** 2) / ((p.rx + 6) ** 2) + ((y - p.y) ** 2) / ((p.ry + 6) ** 2) <= 1);
     }
 
-    function segmentHitsPocket(x1, y1, x2, y2) {
+    function firstPocketHit(x1, y1, x2, y2, ignorePocket) {
       const steps = Math.max(8, Math.ceil(dist(x1, y1, x2, y2) / 5));
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
-        const p = pocketAt(lerp(x1, x2, t), lerp(y1, y2, t));
-        if (p) return p;
+        const x = lerp(x1, x2, t), y = lerp(y1, y2, t);
+        const p = pocketAt(x, y);
+        if (!p || p === ignorePocket) continue;
+        return { pocket: p, x, y, t };
       }
       return null;
     }
 
+    function pocketForNode(node) {
+      if (!node) return null;
+      if (node.kind === "pocket" && node.ref) return node.ref;
+      return pocketAt(node.x, node.y);
+    }
+
+    function segmentHitsPocket(x1, y1, x2, y2, ignorePocket) {
+      const hit = firstPocketHit(x1, y1, x2, y2, ignorePocket);
+      return hit ? hit.pocket : null;
+    }
+
+    function closestOnSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len2 = dx * dx + dy * dy;
+      const t = len2 < 1e-6 ? 0 : clamp(((px - x1) * dx + (py - y1) * dy) / len2, 0, 1);
+      const x = x1 + dx * t, y = y1 + dy * t;
+      return { x, y, t, d: dist(px, py, x, y) };
+    }
+
+    function nearestPipeSegment(x, y, maxD) {
+      let best = null, bd = maxD;
+      for (const pipe of state.pipes) {
+        const hit = closestOnSegment(x, y, pipe.a.x, pipe.a.y, pipe.b.x, pipe.b.y);
+        if (hit.d < bd && hit.t > 0.08 && hit.t < 0.92) {
+          bd = hit.d;
+          best = { pipe, x: hit.x, y: hit.y, t: hit.t, d: hit.d };
+        }
+      }
+      return best;
+    }
+
+    function splitPipeAt(pipe, x, y) {
+      const joint = addNode(x, y, "joint", null);
+      if (joint === pipe.a || joint === pipe.b) return joint;
+      const idx = state.pipes.indexOf(pipe);
+      if (idx < 0) return joint;
+      const linked = (n1, n2) => state.pipes.some(p => (p.a === n1 && p.b === n2) || (p.a === n2 && p.b === n1));
+      state.pipes.splice(idx, 1);
+      if (!linked(pipe.a, joint)) state.pipes.push({ a: pipe.a, b: joint, len: dist(pipe.a.x, pipe.a.y, joint.x, joint.y) });
+      if (!linked(joint, pipe.b)) state.pipes.push({ a: joint, b: pipe.b, len: dist(joint.x, joint.y, pipe.b.x, pipe.b.y) });
+      return joint;
+    }
+
+    function pipeGrabAt(x, y, nodeR, segR) {
+      const node = nearestNode(x, y, nodeR);
+      if (node) return { node };
+      const snap = nearestPipeSegment(x, y, segR);
+      return snap ? { snap } : null;
+    }
+
+    function nodeFromGrab(grab) {
+      if (!grab) return null;
+      if (grab.node) return grab.node;
+      if (grab.snap) return splitPipeAt(grab.snap.pipe, grab.snap.x, grab.snap.y);
+      return null;
+    }
+
     function tryPlaceRig(x) {
-      if (surfaceBlocked(x)) { toast("Need clear ground away from the buyers"); sfx("deny"); return; }
-      if (state.cash < RIG_COST) { toast("Not enough cash for a rig"); sfx("deny"); return; }
+      if (surfaceBlocked(x)) { toast("Need clear ground away from the buyers"); sfx("deny"); return null; }
+      if (state.cash < RIG_COST) { toast("Not enough cash for a rig"); sfx("deny"); return null; }
       state.cash -= RIG_COST;
-      const rig = { x, oil: 0, pump: 0, gush: 0 };
+      const rig = { x, oil: 0, pump: 0, gush: 0, placedAt: performance.now() };
       state.rigs.push(rig);
-      addNode(x, layout.surfaceY + 16, "rig", rig);
+      const node = addNode(x, layout.surfaceY + 16, "rig", rig);
       sfx("place"); sfx("drill");
       syncHud();
+      return node;
     }
 
     function tryPlaceTank(x) {
@@ -665,29 +791,47 @@
       syncHud();
     }
 
-    function commitPipe(x1, y1, x2, y2) {
+    function commitPipe(x1, y1, x2, y2, fromNode) {
       y1 = Math.max(y1, layout.surfaceY + 8);
       y2 = Math.max(y2, layout.surfaceY + 8);
-      const startNode = nearestNode(x1, y1, 22);
-      if (!startNode) { toast("Start pipe from a drillhead or joint"); sfx("deny"); return false; }
+      const startNode = fromNode || nearestNode(x1, y1, NODE_GRAB_R);
+      if (!startNode) { toast("Start pipe from a drillhead, joint, or existing pipe"); sfx("deny"); return false; }
       let endX = x2, endY = y2;
-      const hitPocket = segmentHitsPocket(startNode.x, startNode.y, endX, endY);
-      if (hitPocket) { endX = hitPocket.x; endY = hitPocket.y; }
-      const endNodeNear = nearestNode(endX, endY, 18);
-      if (endNodeNear) { endX = endNodeNear.x; endY = endNodeNear.y; }
+      const startPocket = pocketForNode(startNode);
+      const pocketHit = firstPocketHit(startNode.x, startNode.y, endX, endY, startPocket);
+      const hitPocket = pocketHit ? pocketHit.pocket : null;
+      if (hitPocket) {
+        if (!segmentHitsRock(startNode.x, startNode.y, hitPocket.x, hitPocket.y)) {
+          endX = hitPocket.x; endY = hitPocket.y;
+        } else {
+          endX = pocketHit.x; endY = pocketHit.y;
+        }
+      }
+      let endNodeNear = nearestNode(endX, endY, PIPE_END_SNAP_R);
+      if (endNodeNear === startNode) endNodeNear = null;
+      if (endNodeNear && !hitPocket) { endX = endNodeNear.x; endY = endNodeNear.y; }
+      else if (!hitPocket) {
+        const endSnap = nearestPipeSegment(endX, endY, PIPE_END_SNAP_R);
+        if (endSnap && endSnap.pipe.a !== startNode && endSnap.pipe.b !== startNode) {
+          const joint = splitPipeAt(endSnap.pipe, endSnap.x, endSnap.y);
+          endX = joint.x; endY = joint.y;
+          endNodeNear = joint;
+        }
+      }
       const len = dist(startNode.x, startNode.y, endX, endY);
       if (len < 14) return false;
       if (segmentHitsRock(startNode.x, startNode.y, endX, endY)) { toast("Pipe can't cut through rock"); sfx("deny"); return false; }
       const cost = Math.ceil(len * PIPE_RATE);
       if (state.cash < cost) { toast("Not enough cash for that pipe"); sfx("deny"); return false; }
       state.cash -= cost;
-      const endNode = hitPocket ? addNode(hitPocket.x, hitPocket.y, "pocket", hitPocket) : addNode(endX, endY, "joint", null);
+      const existingPocketNode = hitPocket ? state.nodes.find(n => n.kind === "pocket" && n.ref === hitPocket) : null;
+      const endNode = hitPocket ? (existingPocketNode || addNode(endX, endY, "pocket", hitPocket)) : (endNodeNear || addNode(endX, endY, "joint", null));
       state.pipes.push({ a: startNode, b: endNode, len });
       if (hitPocket) {
         hitPocket.connected = true;
         hitPocket.revealed = true;
         sfx("strike");
-        toast("Oil strike! Crude is pumping.");
+        toast("Oil strike! Crude is pumping. Drag from this pocket to extend pipe.");
       } else sfx("drill");
       syncHud();
       return true;
@@ -902,9 +1046,9 @@
 
     function updateHint() {
       let h = "Scan underground, then place a rig and lay pipe into a pocket.";
-      if (!state.pockets.some(p => p.revealed)) h = "Select Scan and tap underground to find oil.";
+      if (!state.rigs.length && !state.pockets.some(p => p.revealed)) h = "Select Scan and tap underground to find oil.";
       else if (!state.rigs.length) h = "Oil located. Select Rig and tap the surface above a pocket.";
-      else if (!state.pockets.some(p => p.connected)) h = "Select Pipe, drag from the drillhead down into a pocket.";
+      else if (!state.pockets.some(p => p.connected)) h = "Drag from the brass collar under a rig down into a pocket.";
       else if (!state.wagons.length) h = "Buy a wagon so horses can haul crude to the buyers.";
       else if (state.sellMode === "hold" && !state.tanks.length) h = "Hold mode needs a silo. Build one on the surface.";
       else h = "Watch left and right prices. Switch sell mode or hold oil in silos.";
@@ -1007,6 +1151,37 @@
       ctx.moveTo(r.x, layout.surfaceY - 8);
       ctx.lineTo(r.x, layout.surfaceY + 16);
       ctx.stroke();
+      const cy = layout.surfaceY + 16;
+      ctx.fillStyle = "#8a7040";
+      ctx.beginPath();
+      ctx.ellipse(r.x, cy, 9.5, 5.8, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "#e0c48a";
+      ctx.lineWidth = 1.7;
+      ctx.stroke();
+      ctx.fillStyle = "#2c343c";
+      ctx.beginPath();
+      ctx.arc(r.x, cy, 3.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#e8a317";
+      ctx.beginPath();
+      ctx.arc(r.x, cy, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(224,196,138,0.72)";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(r.x, cy, 13, 0, Math.PI * 2);
+      ctx.stroke();
+      const placedAge = r.placedAt ? (performance.now() - r.placedAt) / 1000 : 99;
+      if (placedAge < 3.2) {
+        const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 130);
+        const fade = 1 - placedAge / 3.2;
+        ctx.strokeStyle = "rgba(232,163,23," + (0.22 + 0.58 * pulse * fade) + ")";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(r.x, cy, 12 + pulse * 8, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.fillStyle = "#1a120c";
       ctx.fillRect(r.x - 10, layout.surfaceY - 6, 20, 5);
       ctx.fillStyle = "#e8a317";
@@ -1141,6 +1316,20 @@
         ctx.lineTo(state.pipePreview.x2, state.pipePreview.y2);
         ctx.stroke();
         ctx.setLineDash([]);
+        const plen = dist(state.pipePreview.x1, state.pipePreview.y1, state.pipePreview.x2, state.pipePreview.y2);
+        if (plen >= 14) {
+          const cost = Math.ceil(plen * PIPE_RATE);
+          const lx = clamp(state.pipePreview.x2 + 12, 28, W - 28);
+          const ly = clamp(state.pipePreview.y2 - 12, layout.surfaceY + 22, H - layout.tools - 12);
+          ctx.fillStyle = "rgba(20,14,10,0.82)";
+          ctx.beginPath();
+          ctx.roundRect(lx - 18, ly - 11, 36, 18, 8);
+          ctx.fill();
+          ctx.fillStyle = state.cash >= cost ? "#f6e27a" : "#f0a090";
+          ctx.font = "bold 11px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("$" + cost, lx, ly + 3);
+        }
       }
       for (const p of state.particles) {
         if (p.kind !== "drop" || !p.path.length) continue;
@@ -1222,55 +1411,128 @@
     function underground(y) { return y > layout.surfaceY + 8 && y < H - layout.tools; }
 
     let dragging = false;
+    let activePointer = null;
+    let downPos = null;
+    let pendingScan = null;
+    let pendingGrab = null;
 
-    function handleDown(e) {
-      if (e.target !== canvas) return;
-      e.preventDefault();
-      unlockAudio();
-      if (!state.started || state.paused) return;
-      const p = pointerPos(e);
-      dragging = true;
-      if (state.tool === "scan" && underground(p.y)) {
-        state.scans.push({ x: p.x, y: p.y, r: 8 });
-        sfx("scan");
-      } else if (state.tool === "rig" && onSurface(p.y)) tryPlaceRig(p.x);
-      else if (state.tool === "tank" && onSurface(p.y)) tryPlaceTank(p.x);
-      else if (state.tool === "wagon") tryBuyWagon();
-      else if (state.tool === "pipe") {
-        const n = nearestNode(p.x, p.y, 24);
-        if (n) {
-          state.pipeStart = n;
-          state.pipePreview = { x1: n.x, y1: n.y, x2: p.x, y2: p.y };
-        } else if (state.selectedNode) {
-          commitPipe(state.selectedNode.x, state.selectedNode.y, p.x, p.y);
-          state.selectedNode = null;
-        } else toast("Start from a drillhead or pipe joint");
-      }
+    function startPipeFromGrab(grab, p) {
+      const node = nodeFromGrab(grab);
+      if (node) beginPipe(node, p);
+      return node;
     }
 
-    function handleMove(e) {
-      if (!dragging || state.tool !== "pipe" || !state.pipeStart) return;
-      e.preventDefault();
-      const p = pointerPos(e);
-      state.pipePreview = { x1: state.pipeStart.x, y1: state.pipeStart.y, x2: p.x, y2: Math.max(p.y, layout.surfaceY + 10) };
-    }
-
-    function handleUp(e) {
-      if (!dragging) return;
-      dragging = false;
-      if (state.tool === "pipe" && state.pipeStart && state.pipePreview) {
-        const dx = state.pipePreview.x2 - state.pipeStart.x;
-        const dy = state.pipePreview.y2 - state.pipeStart.y;
-        if (Math.hypot(dx, dy) > 16) commitPipe(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2);
-        else state.selectedNode = state.pipeStart;
+    function finishPipeGesture() {
+      if (state.pipeStart && state.pipePreview && downPos) {
+        const moved = dist(downPos.x, downPos.y, state.pipePreview.x2, state.pipePreview.y2);
+        const fromNode = dist(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2);
+        const draggedOut = moved > PIPE_DRAG_MIN && fromNode > 14;
+        if (draggedOut) {
+          commitPipe(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2, state.pipeStart);
+        } else if (state.tool === "pipe" && fromNode <= PIPE_DRAG_MIN) {
+          state.selectedNode = state.pipeStart;
+        }
       }
       state.pipeStart = null;
       state.pipePreview = null;
     }
 
-    canvas.addEventListener("pointerdown", handleDown);
-    canvas.addEventListener("pointermove", handleMove);
+    function handleDown(e) {
+      if (e.target !== canvas) return;
+      if (e.isPrimary === false) return;
+      if (activePointer != null && e.pointerId !== activePointer) return;
+      e.preventDefault();
+      unlockAudio();
+      if (!state.started || state.paused) return;
+      const p = pointerPos(e);
+      dragging = true;
+      activePointer = e.pointerId;
+      downPos = p;
+      pendingScan = null;
+      pendingGrab = null;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
+      const rigNode = rigConnectionAt(p.x, p.y, RIG_GRAB_R);
+      if (rigNode) {
+        beginPipe(rigNode, p);
+        return;
+      }
+
+      const grabR = state.tool === "scan" ? SCAN_NODE_GRAB_R : NODE_GRAB_R;
+      const grab = underground(p.y) || state.tool === "pipe" ? pipeGrabAt(p.x, p.y, grabR, state.tool === "scan" ? SCAN_NODE_GRAB_R : PIPE_SEG_GRAB_R) : null;
+
+      if (state.tool === "pipe") {
+        if (grab && grab.node) beginPipe(grab.node, p);
+        else if (grab && grab.snap) pendingGrab = grab;
+        else if (state.selectedNode) {
+          commitPipe(state.selectedNode.x, state.selectedNode.y, p.x, p.y, state.selectedNode);
+          state.selectedNode = null;
+        } else toast("Start from a drillhead, joint, pocket, or pipe");
+        return;
+      }
+
+      if (grab && state.tool !== "scan") {
+        if (grab.node) beginPipe(grab.node, p);
+        else pendingGrab = grab;
+        return;
+      }
+
+      if (state.tool === "scan" && underground(p.y)) {
+        if (grab) pendingScan = { x: p.x, y: p.y, grab };
+        else doScan(p.x, p.y);
+        return;
+      }
+
+      if (state.tool === "rig" && onSurface(p.y)) {
+        const node = tryPlaceRig(p.x);
+        if (node) beginPipe(node, p);
+        return;
+      }
+      if (state.tool === "tank" && onSurface(p.y)) tryPlaceTank(p.x);
+      else if (state.tool === "wagon") tryBuyWagon();
+    }
+
+    function handleMove(e) {
+      if (!dragging) return;
+      if (activePointer != null && e.pointerId !== activePointer) return;
+      e.preventDefault();
+      const p = pointerPos(e);
+      if (pendingScan && downPos && dist(downPos.x, downPos.y, p.x, p.y) > 12) {
+        startPipeFromGrab(pendingScan.grab, p);
+        pendingScan = null;
+      }
+      if (pendingGrab && downPos && dist(downPos.x, downPos.y, p.x, p.y) > 12) {
+        startPipeFromGrab(pendingGrab, p);
+        pendingGrab = null;
+      }
+      if (!state.pipeStart) return;
+      state.pipePreview = { x1: state.pipeStart.x, y1: state.pipeStart.y, x2: p.x, y2: Math.max(p.y, layout.surfaceY + 10) };
+    }
+
+    function handleUp(e) {
+      if (!dragging) return;
+      if (e && activePointer != null && e.pointerId != null && e.pointerId !== activePointer) return;
+      dragging = false;
+      if (pendingScan) {
+        doScan(pendingScan.x, pendingScan.y);
+        pendingScan = null;
+      } else {
+        finishPipeGesture();
+      }
+      pendingGrab = null;
+      if (activePointer != null) {
+        try { canvas.releasePointerCapture(activePointer); } catch (_) {}
+      }
+      activePointer = null;
+      downPos = null;
+      state.pipeStart = null;
+      state.pipePreview = null;
+    }
+
+    canvas.addEventListener("pointerdown", handleDown, { passive: false });
+    window.addEventListener("pointermove", handleMove, { passive: false });
     window.addEventListener("pointerup", handleUp);
+    window.addEventListener("pointercancel", handleUp);
     canvas.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
     document.addEventListener("touchmove", e => { if (e.target === canvas || e.target === document.body) e.preventDefault(); }, { passive: false });
     document.addEventListener("gesturestart", e => e.preventDefault());
@@ -1306,10 +1568,14 @@
           tanks: state.tanks.map(t => ({ x: t.x, oil: t.oil })),
           wagons: state.wagons.map(w => ({ x: w.x, oil: w.oil })),
           pipes: state.pipes.length,
-          pockets: state.pockets.map(p => ({ x: p.x, y: p.y, rx: p.rx, ry: p.ry, oil: p.oil, revealed: p.revealed, connected: p.connected })),
+          pipeEnds: state.pipes.map(p => ({ x1: p.a.x, y1: p.a.y, x2: p.b.x, y2: p.b.y, aKind: p.a.kind, bKind: p.b.kind })),
+          nodes: state.nodes.map(n => ({ x: n.x, y: n.y, kind: n.kind })),
+          connections: state.rigs.map(r => ({ x: r.x, y: layout.surfaceY + 16 })),
+          pockets: state.pockets.map(p => ({ x: p.x, y: p.y, rx: p.rx, ry: p.ry, oil: p.oil, revealed: p.revealed, connected: p.connected, blobs: p.blobs })),
+          rocks: state.rocks.map(r => ({ x: r.x, y: r.y, rx: r.rx, ry: r.ry })),
           prices: { left: state.left.price, right: state.right.price },
           month: state.month, surfaceY: layout.surfaceY, tool: state.tool,
-          sellMode: state.sellMode, W, H
+          sellMode: state.sellMode, W, H, toolsTop: H - layout.tools
         };
       },
       start() { beginLevel(false); },
