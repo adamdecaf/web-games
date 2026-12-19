@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Web Games">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a120c">
+  <meta name="description" content="Mobile-first HTML5 canvas games for iOS Safari.">
+  <title>Web Games</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231a120c'/%3E%3Ccircle cx='90' cy='78' r='46' fill='%23e8a317'/%3E%3Cpath d='M90 40 L98 70 L128 70 L104 88 L114 118 L90 100 L66 118 L76 88 L52 70 L82 70 Z' fill='%231a120c'/%3E%3Crect x='48' y='128' width='84' height='14' rx='7' fill='%23c45c26'/%3E%3C/svg%3E">
+  <link rel="icon" href="favicon.ico">
+  <style>
+    :root {
+      --bg: #140e0a;
+      --panel: #24180f;
+      --card: #2e1f14;
+      --ink: #f6ead7;
+      --muted: #cbb89a;
+      --gold: #e8a317;
+      --rust: #c45c26;
+      --line: rgba(232, 163, 23, 0.28);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Avenir Next", "Segoe UI", sans-serif;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      background:
+        radial-gradient(120% 70% at 50% -10%, #5a3418 0%, transparent 55%),
+        linear-gradient(180deg, #2a1a10 0%, #140e0a 42%, #0d0907 100%);
+    }
+
+    .app {
+      min-height: 100dvh;
+      padding:
+        calc(18px + var(--safe-top))
+        calc(16px + var(--safe-right))
+        calc(24px + var(--safe-bottom))
+        calc(16px + var(--safe-left));
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    header { padding: 8px 4px 0; }
+
+    .eyebrow {
+      color: var(--gold);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    h1 {
+      margin: 8px 0 6px;
+      font-size: clamp(32px, 9vw, 42px);
+      line-height: 0.95;
+      font-weight: 800;
+    }
+
+    .lede {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    .games {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .card {
+      display: grid;
+      grid-template-columns: 84px 1fr;
+      gap: 14px;
+      align-items: center;
+      min-height: 108px;
+      padding: 12px;
+      border-radius: 20px;
+      text-decoration: none;
+      color: inherit;
+      background: linear-gradient(180deg, #3a2718 0%, var(--card) 100%);
+      border: 1px solid var(--line);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .card:active { transform: scale(0.985); }
+
+    .thumb {
+      width: 84px;
+      height: 84px;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #1b2830;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .thumb svg { display: block; width: 100%; height: 100%; }
+
+    .card h2 {
+      margin: 0 0 4px;
+      font-size: 20px;
+    }
+
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.35;
+    }
+
+    .meta {
+      margin-top: 8px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: #1a120c;
+      background: var(--gold);
+      border-radius: 999px;
+      padding: 4px 8px;
+    }
+
+    .chip.alt {
+      color: var(--ink);
+      background: rgba(196, 92, 38, 0.28);
+      border: 1px solid rgba(196, 92, 38, 0.5);
+    }
+
+    footer {
+      margin-top: auto;
+      color: #8d7a62;
+      font-size: 12px;
+      text-align: center;
+      padding-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="eyebrow">Adam Shannon</div>
+      <h1>Web Games</h1>
+      <p class="lede">Portrait canvas games built for iPhone Safari. Tap a card to play, or add this page to your home screen.</p>
+    </header>
+
+    <main class="games" id="game-list">
+      <!-- Add more games by appending another card that links to games/your-game.html -->
+      <a class="card" href="games/oil-rush.html">
+        <div class="thumb" aria-hidden="true">
+          <svg viewBox="0 0 84 84" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#f2c27a"/>
+                <stop offset="1" stop-color="#d9783a"/>
+              </linearGradient>
+            </defs>
+            <rect width="84" height="84" fill="url(#sky)"/>
+            <rect y="46" width="84" height="38" fill="#6b4423"/>
+            <rect y="54" width="84" height="30" fill="#4a2f1a"/>
+            <ellipse cx="28" cy="68" rx="10" ry="6" fill="#1a120c"/>
+            <ellipse cx="58" cy="72" rx="8" ry="5" fill="#1a120c"/>
+            <path d="M40 46 L46 18 L52 46 Z" fill="#c9b08a" stroke="#3b2a1a" stroke-width="1.4"/>
+            <rect x="44.5" y="22" width="3" height="24" fill="#5c4630"/>
+            <path d="M46 20 L62 26" stroke="#3b2a1a" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="62" cy="26" r="2.4" fill="#e8a317"/>
+            <rect x="18" y="38" width="12" height="10" rx="1.5" fill="#8b2e1f"/>
+            <rect x="60" y="38" width="12" height="10" rx="1.5" fill="#2f5d3a"/>
+          </svg>
+        </div>
+        <div>
+          <h2>Oil Rush</h2>
+          <p>Scan hidden pockets, raise derricks, lay pipe, and sell crude to rival frontier buyers.</p>
+          <div class="meta">
+            <span class="chip">Play</span>
+            <span class="chip alt">Portrait</span>
+          </div>
+        </div>
+      </a>
+    </main>
+
+    <footer>Single-file HTML5 games · no install required</footer>
+  </div>
+</body>
+</html>
