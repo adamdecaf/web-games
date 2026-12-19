@@ -275,9 +275,11 @@
     };
 
     const RIG_GRAB_R = 44;
-    const NODE_GRAB_R = 28;
-    const SCAN_NODE_GRAB_R = 18;
+    const NODE_GRAB_R = 38;
+    const PIPE_SEG_GRAB_R = 38;
+    const SCAN_NODE_GRAB_R = 22;
     const PIPE_DRAG_MIN = 16;
+    const PIPE_END_SNAP_R = 28;
 
     function mulberry32(a) {
       return function() {
@@ -653,13 +655,66 @@
       return state.pockets.find(p => ((x - p.x) ** 2) / ((p.rx + 6) ** 2) + ((y - p.y) ** 2) / ((p.ry + 6) ** 2) <= 1);
     }
 
-    function segmentHitsPocket(x1, y1, x2, y2) {
+    function pocketForNode(node) {
+      if (!node) return null;
+      if (node.kind === "pocket" && node.ref) return node.ref;
+      return pocketAt(node.x, node.y);
+    }
+
+    function segmentHitsPocket(x1, y1, x2, y2, ignorePocket) {
       const steps = Math.max(8, Math.ceil(dist(x1, y1, x2, y2) / 5));
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         const p = pocketAt(lerp(x1, x2, t), lerp(y1, y2, t));
-        if (p) return p;
+        if (!p || p === ignorePocket) continue;
+        return p;
       }
+      return null;
+    }
+
+    function closestOnSegment(px, py, x1, y1, x2, y2) {
+      const dx = x2 - x1, dy = y2 - y1;
+      const len2 = dx * dx + dy * dy;
+      const t = len2 < 1e-6 ? 0 : clamp(((px - x1) * dx + (py - y1) * dy) / len2, 0, 1);
+      const x = x1 + dx * t, y = y1 + dy * t;
+      return { x, y, t, d: dist(px, py, x, y) };
+    }
+
+    function nearestPipeSegment(x, y, maxD) {
+      let best = null, bd = maxD;
+      for (const pipe of state.pipes) {
+        const hit = closestOnSegment(x, y, pipe.a.x, pipe.a.y, pipe.b.x, pipe.b.y);
+        if (hit.d < bd && hit.t > 0.08 && hit.t < 0.92) {
+          bd = hit.d;
+          best = { pipe, x: hit.x, y: hit.y, t: hit.t, d: hit.d };
+        }
+      }
+      return best;
+    }
+
+    function splitPipeAt(pipe, x, y) {
+      const joint = addNode(x, y, "joint", null);
+      if (joint === pipe.a || joint === pipe.b) return joint;
+      const idx = state.pipes.indexOf(pipe);
+      if (idx < 0) return joint;
+      const linked = (n1, n2) => state.pipes.some(p => (p.a === n1 && p.b === n2) || (p.a === n2 && p.b === n1));
+      state.pipes.splice(idx, 1);
+      if (!linked(pipe.a, joint)) state.pipes.push({ a: pipe.a, b: joint, len: dist(pipe.a.x, pipe.a.y, joint.x, joint.y) });
+      if (!linked(joint, pipe.b)) state.pipes.push({ a: joint, b: pipe.b, len: dist(joint.x, joint.y, pipe.b.x, pipe.b.y) });
+      return joint;
+    }
+
+    function pipeGrabAt(x, y, nodeR, segR) {
+      const node = nearestNode(x, y, nodeR);
+      if (node) return { node };
+      const snap = nearestPipeSegment(x, y, segR);
+      return snap ? { snap } : null;
+    }
+
+    function nodeFromGrab(grab) {
+      if (!grab) return null;
+      if (grab.node) return grab.node;
+      if (grab.snap) return splitPipeAt(grab.snap.pipe, grab.snap.x, grab.snap.y);
       return null;
     }
 
@@ -695,29 +750,39 @@
       syncHud();
     }
 
-    function commitPipe(x1, y1, x2, y2) {
+    function commitPipe(x1, y1, x2, y2, fromNode) {
       y1 = Math.max(y1, layout.surfaceY + 8);
       y2 = Math.max(y2, layout.surfaceY + 8);
-      const startNode = nearestNode(x1, y1, 22);
-      if (!startNode) { toast("Start pipe from a drillhead or joint"); sfx("deny"); return false; }
+      const startNode = fromNode || nearestNode(x1, y1, NODE_GRAB_R);
+      if (!startNode) { toast("Start pipe from a drillhead, joint, or existing pipe"); sfx("deny"); return false; }
       let endX = x2, endY = y2;
-      const hitPocket = segmentHitsPocket(startNode.x, startNode.y, endX, endY);
+      const startPocket = pocketForNode(startNode);
+      const hitPocket = segmentHitsPocket(startNode.x, startNode.y, endX, endY, startPocket);
       if (hitPocket) { endX = hitPocket.x; endY = hitPocket.y; }
-      const endNodeNear = nearestNode(endX, endY, 18);
+      let endNodeNear = nearestNode(endX, endY, PIPE_END_SNAP_R);
+      if (endNodeNear === startNode) endNodeNear = null;
       if (endNodeNear) { endX = endNodeNear.x; endY = endNodeNear.y; }
+      else if (!hitPocket) {
+        const endSnap = nearestPipeSegment(endX, endY, PIPE_END_SNAP_R);
+        if (endSnap && endSnap.pipe.a !== startNode && endSnap.pipe.b !== startNode) {
+          const joint = splitPipeAt(endSnap.pipe, endSnap.x, endSnap.y);
+          endX = joint.x; endY = joint.y;
+          endNodeNear = joint;
+        }
+      }
       const len = dist(startNode.x, startNode.y, endX, endY);
       if (len < 14) return false;
       if (segmentHitsRock(startNode.x, startNode.y, endX, endY)) { toast("Pipe can't cut through rock"); sfx("deny"); return false; }
       const cost = Math.ceil(len * PIPE_RATE);
       if (state.cash < cost) { toast("Not enough cash for that pipe"); sfx("deny"); return false; }
       state.cash -= cost;
-      const endNode = hitPocket ? addNode(hitPocket.x, hitPocket.y, "pocket", hitPocket) : addNode(endX, endY, "joint", null);
+      const endNode = hitPocket ? addNode(hitPocket.x, hitPocket.y, "pocket", hitPocket) : (endNodeNear || addNode(endX, endY, "joint", null));
       state.pipes.push({ a: startNode, b: endNode, len });
       if (hitPocket) {
         hitPocket.connected = true;
         hitPocket.revealed = true;
         sfx("strike");
-        toast("Oil strike! Crude is pumping.");
+        toast("Oil strike! Crude is pumping. Drag from this pocket to extend pipe.");
       } else sfx("drill");
       syncHud();
       return true;
@@ -932,7 +997,7 @@
 
     function updateHint() {
       let h = "Scan underground, then place a rig and lay pipe into a pocket.";
-      if (!state.pockets.some(p => p.revealed)) h = "Select Scan and tap underground to find oil.";
+      if (!state.rigs.length && !state.pockets.some(p => p.revealed)) h = "Select Scan and tap underground to find oil.";
       else if (!state.rigs.length) h = "Oil located. Select Rig and tap the surface above a pocket.";
       else if (!state.pockets.some(p => p.connected)) h = "Drag from the brass collar under a rig down into a pocket.";
       else if (!state.wagons.length) h = "Buy a wagon so horses can haul crude to the buyers.";
@@ -1300,6 +1365,13 @@
     let activePointer = null;
     let downPos = null;
     let pendingScan = null;
+    let pendingGrab = null;
+
+    function startPipeFromGrab(grab, p) {
+      const node = nodeFromGrab(grab);
+      if (node) beginPipe(node, p);
+      return node;
+    }
 
     function finishPipeGesture() {
       if (state.pipeStart && state.pipePreview && downPos) {
@@ -1307,7 +1379,7 @@
         const fromNode = dist(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2);
         const draggedOut = moved > PIPE_DRAG_MIN && fromNode > 14;
         if (draggedOut) {
-          commitPipe(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2);
+          commitPipe(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2, state.pipeStart);
         } else if (state.tool === "pipe" && fromNode <= PIPE_DRAG_MIN) {
           state.selectedNode = state.pipeStart;
         }
@@ -1328,6 +1400,7 @@
       activePointer = e.pointerId;
       downPos = p;
       pendingScan = null;
+      pendingGrab = null;
       try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
 
       const rigNode = rigConnectionAt(p.x, p.y, RIG_GRAB_R);
@@ -1336,27 +1409,27 @@
         return;
       }
 
+      const grabR = state.tool === "scan" ? SCAN_NODE_GRAB_R : NODE_GRAB_R;
+      const grab = underground(p.y) || state.tool === "pipe" ? pipeGrabAt(p.x, p.y, grabR, state.tool === "scan" ? SCAN_NODE_GRAB_R : PIPE_SEG_GRAB_R) : null;
+
       if (state.tool === "pipe") {
-        const n = nearestNode(p.x, p.y, NODE_GRAB_R);
-        if (n) beginPipe(n, p);
+        if (grab && grab.node) beginPipe(grab.node, p);
+        else if (grab && grab.snap) pendingGrab = grab;
         else if (state.selectedNode) {
-          commitPipe(state.selectedNode.x, state.selectedNode.y, p.x, p.y);
+          commitPipe(state.selectedNode.x, state.selectedNode.y, p.x, p.y, state.selectedNode);
           state.selectedNode = null;
-        } else toast("Start from a drillhead or pipe joint");
+        } else toast("Start from a drillhead, joint, pocket, or pipe");
         return;
       }
 
-      if (underground(p.y) && state.tool !== "scan") {
-        const n = nearestNode(p.x, p.y, NODE_GRAB_R);
-        if (n) {
-          beginPipe(n, p);
-          return;
-        }
+      if (grab && state.tool !== "scan") {
+        if (grab.node) beginPipe(grab.node, p);
+        else pendingGrab = grab;
+        return;
       }
 
       if (state.tool === "scan" && underground(p.y)) {
-        const n = nearestNode(p.x, p.y, SCAN_NODE_GRAB_R);
-        if (n) pendingScan = { x: p.x, y: p.y, node: n };
+        if (grab) pendingScan = { x: p.x, y: p.y, grab };
         else doScan(p.x, p.y);
         return;
       }
@@ -1376,8 +1449,12 @@
       e.preventDefault();
       const p = pointerPos(e);
       if (pendingScan && downPos && dist(downPos.x, downPos.y, p.x, p.y) > 12) {
-        beginPipe(pendingScan.node, p);
+        startPipeFromGrab(pendingScan.grab, p);
         pendingScan = null;
+      }
+      if (pendingGrab && downPos && dist(downPos.x, downPos.y, p.x, p.y) > 12) {
+        startPipeFromGrab(pendingGrab, p);
+        pendingGrab = null;
       }
       if (!state.pipeStart) return;
       state.pipePreview = { x1: state.pipeStart.x, y1: state.pipeStart.y, x2: p.x, y2: Math.max(p.y, layout.surfaceY + 10) };
@@ -1393,6 +1470,7 @@
       } else {
         finishPipeGesture();
       }
+      pendingGrab = null;
       if (activePointer != null) {
         try { canvas.releasePointerCapture(activePointer); } catch (_) {}
       }
@@ -1445,6 +1523,7 @@
           nodes: state.nodes.map(n => ({ x: n.x, y: n.y, kind: n.kind })),
           connections: state.rigs.map(r => ({ x: r.x, y: layout.surfaceY + 16 })),
           pockets: state.pockets.map(p => ({ x: p.x, y: p.y, rx: p.rx, ry: p.ry, oil: p.oil, revealed: p.revealed, connected: p.connected })),
+          rocks: state.rocks.map(r => ({ x: r.x, y: r.y, rx: r.rx, ry: r.ry })),
           prices: { left: state.left.price, right: state.right.price },
           month: state.month, surfaceY: layout.surfaceY, tool: state.tool,
           sellMode: state.sellMode, W, H, toolsTop: H - layout.tools
