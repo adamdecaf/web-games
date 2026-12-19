@@ -533,6 +533,35 @@
       document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === "auto"));
     }
 
+    const ROCK_POCKET_MARGIN = 14;
+
+    function pocketPad(p) {
+      let rx = p.rx + 6, ry = p.ry + 6;
+      for (const b of p.blobs || []) {
+        rx = Math.max(rx, Math.abs(b.dx) + b.rx);
+        ry = Math.max(ry, Math.abs(b.dy) + b.ry);
+      }
+      return { rx, ry };
+    }
+
+    function shapesSeparated(a, b, margin) {
+      const arx = a.rx + margin * 0.5, ary = a.ry + margin * 0.5;
+      const brx = b.rx + margin * 0.5, bry = b.ry + margin * 0.5;
+      const dx = a.x - b.x, dy = a.y - b.y;
+      return (dx * dx) / ((arx + brx) ** 2) + (dy * dy) / ((ary + bry) ** 2) > 1;
+    }
+
+    function rockClearOfPockets(rock) {
+      return state.pockets.every(p => {
+        const pad = pocketPad(p);
+        return shapesSeparated(
+          { x: rock.x, y: rock.y, rx: rock.rx, ry: rock.ry },
+          { x: p.x, y: p.y, rx: pad.rx, ry: pad.ry },
+          ROCK_POCKET_MARGIN
+        );
+      });
+    }
+
     function generateLevel(seed) {
       const rng = mulberry32(seed);
       const ugTop = layout.surfaceY + 10;
@@ -555,12 +584,17 @@
       }
       const rockCount = 3 + Math.floor(rng() * 3);
       for (let i = 0; i < rockCount; i++) {
-        state.rocks.push({
-          x: 24 + rng() * (W - 48),
-          y: ugTop + 20 + rng() * (ugH - 40),
-          rx: 12 + rng() * 16,
-          ry: 8 + rng() * 12
-        });
+        let placed = null;
+        for (let attempt = 0; attempt < 48; attempt++) {
+          const rock = {
+            x: 24 + rng() * (W - 48),
+            y: ugTop + 20 + rng() * (ugH - 40),
+            rx: 12 + rng() * 16,
+            ry: 8 + rng() * 12
+          };
+          if (rockClearOfPockets(rock)) { placed = rock; break; }
+        }
+        if (placed) state.rocks.push(placed);
       }
     }
 
@@ -639,6 +673,7 @@
     }
 
     function inRock(x, y) {
+      if (pocketAt(x, y)) return false;
       return state.rocks.some(r => ((x - r.x) ** 2) / (r.rx ** 2) + ((y - r.y) ** 2) / (r.ry ** 2) <= 1);
     }
 
@@ -655,6 +690,18 @@
       return state.pockets.find(p => ((x - p.x) ** 2) / ((p.rx + 6) ** 2) + ((y - p.y) ** 2) / ((p.ry + 6) ** 2) <= 1);
     }
 
+    function firstPocketHit(x1, y1, x2, y2, ignorePocket) {
+      const steps = Math.max(8, Math.ceil(dist(x1, y1, x2, y2) / 5));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = lerp(x1, x2, t), y = lerp(y1, y2, t);
+        const p = pocketAt(x, y);
+        if (!p || p === ignorePocket) continue;
+        return { pocket: p, x, y, t };
+      }
+      return null;
+    }
+
     function pocketForNode(node) {
       if (!node) return null;
       if (node.kind === "pocket" && node.ref) return node.ref;
@@ -662,14 +709,8 @@
     }
 
     function segmentHitsPocket(x1, y1, x2, y2, ignorePocket) {
-      const steps = Math.max(8, Math.ceil(dist(x1, y1, x2, y2) / 5));
-      for (let i = 0; i <= steps; i++) {
-        const t = i / steps;
-        const p = pocketAt(lerp(x1, x2, t), lerp(y1, y2, t));
-        if (!p || p === ignorePocket) continue;
-        return p;
-      }
-      return null;
+      const hit = firstPocketHit(x1, y1, x2, y2, ignorePocket);
+      return hit ? hit.pocket : null;
     }
 
     function closestOnSegment(px, py, x1, y1, x2, y2) {
@@ -757,11 +798,18 @@
       if (!startNode) { toast("Start pipe from a drillhead, joint, or existing pipe"); sfx("deny"); return false; }
       let endX = x2, endY = y2;
       const startPocket = pocketForNode(startNode);
-      const hitPocket = segmentHitsPocket(startNode.x, startNode.y, endX, endY, startPocket);
-      if (hitPocket) { endX = hitPocket.x; endY = hitPocket.y; }
+      const pocketHit = firstPocketHit(startNode.x, startNode.y, endX, endY, startPocket);
+      const hitPocket = pocketHit ? pocketHit.pocket : null;
+      if (hitPocket) {
+        if (!segmentHitsRock(startNode.x, startNode.y, hitPocket.x, hitPocket.y)) {
+          endX = hitPocket.x; endY = hitPocket.y;
+        } else {
+          endX = pocketHit.x; endY = pocketHit.y;
+        }
+      }
       let endNodeNear = nearestNode(endX, endY, PIPE_END_SNAP_R);
       if (endNodeNear === startNode) endNodeNear = null;
-      if (endNodeNear) { endX = endNodeNear.x; endY = endNodeNear.y; }
+      if (endNodeNear && !hitPocket) { endX = endNodeNear.x; endY = endNodeNear.y; }
       else if (!hitPocket) {
         const endSnap = nearestPipeSegment(endX, endY, PIPE_END_SNAP_R);
         if (endSnap && endSnap.pipe.a !== startNode && endSnap.pipe.b !== startNode) {
@@ -776,7 +824,8 @@
       const cost = Math.ceil(len * PIPE_RATE);
       if (state.cash < cost) { toast("Not enough cash for that pipe"); sfx("deny"); return false; }
       state.cash -= cost;
-      const endNode = hitPocket ? addNode(hitPocket.x, hitPocket.y, "pocket", hitPocket) : (endNodeNear || addNode(endX, endY, "joint", null));
+      const existingPocketNode = hitPocket ? state.nodes.find(n => n.kind === "pocket" && n.ref === hitPocket) : null;
+      const endNode = hitPocket ? (existingPocketNode || addNode(endX, endY, "pocket", hitPocket)) : (endNodeNear || addNode(endX, endY, "joint", null));
       state.pipes.push({ a: startNode, b: endNode, len });
       if (hitPocket) {
         hitPocket.connected = true;
@@ -1522,7 +1571,7 @@
           pipeEnds: state.pipes.map(p => ({ x1: p.a.x, y1: p.a.y, x2: p.b.x, y2: p.b.y, aKind: p.a.kind, bKind: p.b.kind })),
           nodes: state.nodes.map(n => ({ x: n.x, y: n.y, kind: n.kind })),
           connections: state.rigs.map(r => ({ x: r.x, y: layout.surfaceY + 16 })),
-          pockets: state.pockets.map(p => ({ x: p.x, y: p.y, rx: p.rx, ry: p.ry, oil: p.oil, revealed: p.revealed, connected: p.connected })),
+          pockets: state.pockets.map(p => ({ x: p.x, y: p.y, rx: p.rx, ry: p.ry, oil: p.oil, revealed: p.revealed, connected: p.connected, blobs: p.blobs })),
           rocks: state.rocks.map(r => ({ x: r.x, y: r.y, rx: r.rx, ry: r.ry })),
           prices: { left: state.left.price, right: state.right.price },
           month: state.month, surfaceY: layout.surfaceY, tool: state.tool,
