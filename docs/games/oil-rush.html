@@ -9,6 +9,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#1a120c">
   <meta name="format-detection" content="telephone=no">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <meta http-equiv="Pragma" content="no-cache">
   <title>Oil Rush</title>
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231a120c'/%3E%3Crect y='108' width='180' height='72' fill='%236b4423'/%3E%3Cpath d='M78 108 L90 42 L102 108 Z' fill='%23d8c09a' stroke='%233b2a1a' stroke-width='4'/%3E%3Cpath d='M90 46 L128 62' stroke='%233b2a1a' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='128' cy='62' r='7' fill='%23e8a317'/%3E%3Cellipse cx='58' cy='142' rx='22' ry='12' fill='%231a120c'/%3E%3C/svg%3E">
   <link rel="icon" href="../favicon.ico">
@@ -195,6 +197,23 @@
       display: none;
       pointer-events: none;
     }
+    #version {
+      position: fixed;
+      right: calc(8px + var(--safe-right));
+      bottom: calc(76px + var(--safe-bottom));
+      z-index: 3;
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: rgba(246, 234, 215, 0.42);
+      pointer-events: none;
+    }
+    .sheet .ver {
+      margin: 10px 0 0;
+      text-align: right;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: rgba(203, 184, 154, 0.7);
+    }
   </style>
 </head>
 <body>
@@ -223,6 +242,7 @@
     <button class="tool" data-tool="wagon" type="button">Wagon<small>$85</small></button>
   </div>
   <div id="toast"></div>
+  <div id="version">v3</div>
   <div id="overlay" class="show">
     <div class="sheet" id="sheet"></div>
   </div>
@@ -274,12 +294,18 @@
       strata: null, hint: "", gusher: false
     };
 
-    const RIG_GRAB_R = 44;
-    const NODE_GRAB_R = 38;
-    const PIPE_SEG_GRAB_R = 38;
+    const BUILD_VERSION = "v3";
+    const RIG_GRAB_R = 36;
+    const NODE_GRAB_R = 34;
+    const NODE_PRIORITY_R = 16;
+    const PIPE_SEG_GRAB_R = 32;
     const SCAN_NODE_GRAB_R = 22;
     const PIPE_DRAG_MIN = 16;
     const PIPE_END_SNAP_R = 28;
+    const ROCK_HIT_SCALE = 0.82;
+    const ROCK_ROT = 0.3;
+    const ROCK_POCKET_GAP = 30;
+    const POCKET_POCKET_GAP = 16;
 
     function mulberry32(a) {
       return function() {
@@ -458,7 +484,8 @@
         <p>Scan underground, place a rig, drag pipe from the brass collar under the derrick into a pocket, then buy a wagon to haul oil to market.</p>
         <div class="overlay-actions">
           <button class="overlay-btn" id="startBtn" type="button">Start Drilling</button>
-        </div>`;
+        </div>
+        <p class="ver">${BUILD_VERSION}</p>`;
       document.getElementById("startBtn").onclick = () => { unlockAudio(); beginLevel(false); };
     }
 
@@ -533,8 +560,6 @@
       document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === "auto"));
     }
 
-    const ROCK_POCKET_MARGIN = 14;
-
     function pocketPad(p) {
       let rx = p.rx + 6, ry = p.ry + 6;
       for (const b of p.blobs || []) {
@@ -544,22 +569,35 @@
       return { rx, ry };
     }
 
-    function shapesSeparated(a, b, margin) {
-      const arx = a.rx + margin * 0.5, ary = a.ry + margin * 0.5;
-      const brx = b.rx + margin * 0.5, bry = b.ry + margin * 0.5;
-      const dx = a.x - b.x, dy = a.y - b.y;
-      return (dx * dx) / ((arx + brx) ** 2) + (dy * dy) / ((ary + bry) ** 2) > 1;
+    function shapeRadius(s) {
+      return Math.max(s.rx, s.ry);
+    }
+
+    function visualGap(a, b) {
+      return dist(a.x, a.y, b.x, b.y) - shapeRadius(a) - shapeRadius(b);
+    }
+
+    function pocketClearOfOthers(pocket) {
+      const pad = pocketPad(pocket);
+      const self = { x: pocket.x, y: pocket.y, rx: pad.rx, ry: pad.ry };
+      return state.pockets.every(p => {
+        if (p === pocket) return true;
+        const other = pocketPad(p);
+        return visualGap(self, { x: p.x, y: p.y, rx: other.rx, ry: other.ry }) >= POCKET_POCKET_GAP;
+      });
     }
 
     function rockClearOfPockets(rock) {
+      const self = { x: rock.x, y: rock.y, rx: rock.rx, ry: rock.ry };
       return state.pockets.every(p => {
         const pad = pocketPad(p);
-        return shapesSeparated(
-          { x: rock.x, y: rock.y, rx: rock.rx, ry: rock.ry },
-          { x: p.x, y: p.y, rx: pad.rx, ry: pad.ry },
-          ROCK_POCKET_MARGIN
-        );
+        return visualGap(self, { x: p.x, y: p.y, rx: pad.rx, ry: pad.ry }) >= ROCK_POCKET_GAP;
       });
+    }
+
+    function rockClearOfRocks(rock) {
+      const self = { x: rock.x, y: rock.y, rx: rock.rx, ry: rock.ry };
+      return state.rocks.every(r => visualGap(self, r) >= 12);
     }
 
     function generateLevel(seed) {
@@ -569,30 +607,36 @@
       const ugH = ugBot - ugTop;
       const pocketCount = 5 + Math.floor(rng() * 3);
       for (let i = 0; i < pocketCount; i++) {
-        const rx = 16 + rng() * 18;
-        const ry = 12 + rng() * 14;
-        const x = 28 + rng() * (W - 56);
-        const y = ugTop + 28 + rng() * (ugH - 56);
-        const oil = 28 + rng() * 70 + (y - ugTop) * 0.08;
-        state.pockets.push({
-          x, y, rx, ry, oil, maxOil: oil, revealed: false, connected: false,
-          blobs: [
-            { dx: 0, dy: 0, rx, ry },
-            { dx: (rng() - 0.5) * rx, dy: (rng() - 0.5) * ry, rx: rx * 0.7, ry: ry * 0.7 }
-          ]
-        });
+        let placed = null;
+        for (let attempt = 0; attempt < 80; attempt++) {
+          const rx = 16 + rng() * 16;
+          const ry = 12 + rng() * 12;
+          const x = 36 + rng() * (W - 72);
+          const y = ugTop + 36 + rng() * Math.max(40, ugH - 72);
+          const oil = 28 + rng() * 70 + (y - ugTop) * 0.08;
+          const pocket = {
+            x, y, rx, ry, oil, maxOil: oil, revealed: false, connected: false,
+            blobs: [
+              { dx: 0, dy: 0, rx, ry },
+              { dx: (rng() - 0.5) * rx * 0.7, dy: (rng() - 0.5) * ry * 0.7, rx: rx * 0.62, ry: ry * 0.62 }
+            ]
+          };
+          if (pocketClearOfOthers(pocket)) { placed = pocket; break; }
+        }
+        if (placed) state.pockets.push(placed);
       }
       const rockCount = 3 + Math.floor(rng() * 3);
       for (let i = 0; i < rockCount; i++) {
         let placed = null;
-        for (let attempt = 0; attempt < 48; attempt++) {
+        for (let attempt = 0; attempt < 90; attempt++) {
           const rock = {
-            x: 24 + rng() * (W - 48),
-            y: ugTop + 20 + rng() * (ugH - 40),
-            rx: 12 + rng() * 16,
-            ry: 8 + rng() * 12
+            x: 28 + rng() * (W - 56),
+            y: ugTop + 28 + rng() * Math.max(36, ugH - 56),
+            rx: 11 + rng() * 13,
+            ry: 8 + rng() * 10,
+            rot: ROCK_ROT
           };
-          if (rockClearOfPockets(rock)) { placed = rock; break; }
+          if (rockClearOfPockets(rock) && rockClearOfRocks(rock)) { placed = rock; break; }
         }
         if (placed) state.rocks.push(placed);
       }
@@ -672,13 +716,25 @@
       sfx("scan");
     }
 
+    function rotateLocal(x, y, cx, cy, ang) {
+      const c = Math.cos(-ang), s = Math.sin(-ang);
+      const dx = x - cx, dy = y - cy;
+      return { x: dx * c - dy * s, y: dx * s + dy * c };
+    }
+
+    function inEllipse(x, y, e, scale) {
+      const p = rotateLocal(x, y, e.x, e.y, e.rot || 0);
+      const rx = Math.max(1, e.rx * scale), ry = Math.max(1, e.ry * scale);
+      return (p.x * p.x) / (rx * rx) + (p.y * p.y) / (ry * ry) <= 1;
+    }
+
     function inRock(x, y) {
       if (pocketAt(x, y)) return false;
-      return state.rocks.some(r => ((x - r.x) ** 2) / (r.rx ** 2) + ((y - r.y) ** 2) / (r.ry ** 2) <= 1);
+      return state.rocks.some(r => inEllipse(x, y, r, ROCK_HIT_SCALE));
     }
 
     function segmentHitsRock(x1, y1, x2, y2) {
-      const steps = Math.max(6, Math.ceil(dist(x1, y1, x2, y2) / 6));
+      const steps = Math.max(6, Math.ceil(dist(x1, y1, x2, y2) / 5));
       for (let i = 0; i <= steps; i++) {
         const t = i / steps;
         if (inRock(lerp(x1, x2, t), lerp(y1, y2, t))) return true;
@@ -688,6 +744,21 @@
 
     function pocketAt(x, y) {
       return state.pockets.find(p => ((x - p.x) ** 2) / ((p.rx + 6) ** 2) + ((y - p.y) ** 2) / ((p.ry + 6) ** 2) <= 1);
+    }
+
+    function pocketOuterHit(pocket, x1, y1, x2, y2) {
+      const steps = Math.max(10, Math.ceil(dist(x1, y1, x2, y2) / 4));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const x = lerp(x1, x2, t), y = lerp(y1, y2, t);
+        if (pocketAt(x, y) === pocket) return { x, y, t };
+      }
+      return { x: pocket.x, y: pocket.y, t: 1 };
+    }
+
+    function pathClearToPocket(x1, y1, pocket, x2, y2) {
+      const edge = pocketOuterHit(pocket, x1, y1, x2, y2);
+      return !segmentHitsRock(x1, y1, edge.x, edge.y);
     }
 
     function firstPocketHit(x1, y1, x2, y2, ignorePocket) {
@@ -705,7 +776,7 @@
     function pocketForNode(node) {
       if (!node) return null;
       if (node.kind === "pocket" && node.ref) return node.ref;
-      return pocketAt(node.x, node.y);
+      return null;
     }
 
     function segmentHitsPocket(x1, y1, x2, y2, ignorePocket) {
@@ -747,8 +818,11 @@
 
     function pipeGrabAt(x, y, nodeR, segR) {
       const node = nearestNode(x, y, nodeR);
-      if (node) return { node };
+      const nodeDist = node ? dist(node.x, node.y, x, y) : Infinity;
       const snap = nearestPipeSegment(x, y, segR);
+      if (node && nodeDist <= NODE_PRIORITY_R) return { node };
+      if (snap && (!node || snap.d + 2 < nodeDist)) return { snap };
+      if (node) return { node };
       return snap ? { snap } : null;
     }
 
@@ -791,42 +865,69 @@
       syncHud();
     }
 
-    function commitPipe(x1, y1, x2, y2, fromNode) {
+    function planPipe(x1, y1, x2, y2, fromNode, mutate) {
       y1 = Math.max(y1, layout.surfaceY + 8);
       y2 = Math.max(y2, layout.surfaceY + 8);
       const startNode = fromNode || nearestNode(x1, y1, NODE_GRAB_R);
-      if (!startNode) { toast("Start pipe from a drillhead, joint, or existing pipe"); sfx("deny"); return false; }
+      if (!startNode) return { ok: false, reason: "start", x1, y1, x2, y2 };
       let endX = x2, endY = y2;
       const startPocket = pocketForNode(startNode);
       const pocketHit = firstPocketHit(startNode.x, startNode.y, endX, endY, startPocket);
       const hitPocket = pocketHit ? pocketHit.pocket : null;
       if (hitPocket) {
-        if (!segmentHitsRock(startNode.x, startNode.y, hitPocket.x, hitPocket.y)) {
-          endX = hitPocket.x; endY = hitPocket.y;
-        } else {
-          endX = pocketHit.x; endY = pocketHit.y;
-        }
+        endX = hitPocket.x;
+        endY = hitPocket.y;
       }
       let endNodeNear = nearestNode(endX, endY, PIPE_END_SNAP_R);
       if (endNodeNear === startNode) endNodeNear = null;
+      let endSnap = null;
       if (endNodeNear && !hitPocket) { endX = endNodeNear.x; endY = endNodeNear.y; }
       else if (!hitPocket) {
-        const endSnap = nearestPipeSegment(endX, endY, PIPE_END_SNAP_R);
+        endSnap = nearestPipeSegment(endX, endY, PIPE_END_SNAP_R);
         if (endSnap && endSnap.pipe.a !== startNode && endSnap.pipe.b !== startNode) {
-          const joint = splitPipeAt(endSnap.pipe, endSnap.x, endSnap.y);
-          endX = joint.x; endY = joint.y;
-          endNodeNear = joint;
-        }
+          endX = endSnap.x; endY = endSnap.y;
+        } else endSnap = null;
       }
       const len = dist(startNode.x, startNode.y, endX, endY);
-      if (len < 14) return false;
-      if (segmentHitsRock(startNode.x, startNode.y, endX, endY)) { toast("Pipe can't cut through rock"); sfx("deny"); return false; }
-      const cost = Math.ceil(len * PIPE_RATE);
-      if (state.cash < cost) { toast("Not enough cash for that pipe"); sfx("deny"); return false; }
-      state.cash -= cost;
+      const cost = Math.ceil(Math.max(len, 0) * PIPE_RATE);
+      const blockedByRock = hitPocket
+        ? !pathClearToPocket(startNode.x, startNode.y, hitPocket, x2, y2)
+        : segmentHitsRock(startNode.x, startNode.y, endX, endY);
+      const tooShort = hitPocket ? len < 4 : len < 14;
+      const broke = state.cash < cost;
+      const ok = !tooShort && !blockedByRock && !broke;
+      const plan = {
+        ok, startNode, endX, endY, hitPocket, endNodeNear, endSnap, len, cost,
+        reason: tooShort ? "short" : blockedByRock ? "rock" : broke ? "cash" : "ok",
+        x1: startNode.x, y1: startNode.y, x2: endX, y2: endY
+      };
+      if (!mutate || !ok) return plan;
+      if (endSnap) {
+        const joint = splitPipeAt(endSnap.pipe, endSnap.x, endSnap.y);
+        plan.endX = joint.x; plan.endY = joint.y; plan.endNodeNear = joint; plan.x2 = joint.x; plan.y2 = joint.y;
+      }
+      return plan;
+    }
+
+    function commitPipe(x1, y1, x2, y2, fromNode) {
+      const plan = planPipe(x1, y1, x2, y2, fromNode, true);
+      if (!plan.startNode) { toast("Start pipe from a drillhead, joint, or existing pipe"); sfx("deny"); return false; }
+      if (plan.reason === "short") return false;
+      if (plan.reason === "rock") { toast("Pipe can't cut through rock"); sfx("deny"); return false; }
+      if (plan.reason === "cash") { toast("Not enough cash for that pipe"); sfx("deny"); return false; }
+      const hitPocket = plan.hitPocket;
       const existingPocketNode = hitPocket ? state.nodes.find(n => n.kind === "pocket" && n.ref === hitPocket) : null;
-      const endNode = hitPocket ? (existingPocketNode || addNode(endX, endY, "pocket", hitPocket)) : (endNodeNear || addNode(endX, endY, "joint", null));
-      state.pipes.push({ a: startNode, b: endNode, len });
+      let endNode;
+      if (hitPocket) {
+        endNode = existingPocketNode || addNode(hitPocket.x, hitPocket.y, "pocket", hitPocket);
+        if (endNode.kind !== "pocket") {
+          endNode = { id: state.nodes.length, x: hitPocket.x, y: hitPocket.y, kind: "pocket", ref: hitPocket };
+          state.nodes.push(endNode);
+        }
+      } else endNode = plan.endNodeNear || addNode(plan.endX, plan.endY, "joint", null);
+      if (endNode === plan.startNode) return false;
+      state.cash -= plan.cost;
+      state.pipes.push({ a: plan.startNode, b: endNode, len: plan.len });
       if (hitPocket) {
         hitPocket.connected = true;
         hitPocket.revealed = true;
@@ -1258,13 +1359,14 @@
     function drawUnderground() {
       if (state.strata) ctx.drawImage(state.strata, 0, 0, W, H);
       for (const rock of state.rocks) {
+        const rot = rock.rot || ROCK_ROT;
         ctx.fillStyle = "#6d675f";
         ctx.beginPath();
-        ctx.ellipse(rock.x, rock.y, rock.rx, rock.ry, 0.3, 0, Math.PI * 2);
+        ctx.ellipse(rock.x, rock.y, rock.rx, rock.ry, rot, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#8b847a";
         ctx.beginPath();
-        ctx.ellipse(rock.x - 3, rock.y - 2, rock.rx * 0.45, rock.ry * 0.4, 0.3, 0, Math.PI * 2);
+        ctx.ellipse(rock.x - 3, rock.y - 2, rock.rx * 0.45, rock.ry * 0.4, rot, 0, Math.PI * 2);
         ctx.fill();
       }
       for (const p of state.pockets) {
@@ -1308,24 +1410,26 @@
         ctx.fill();
       }
       if (state.pipePreview) {
-        ctx.strokeStyle = "rgba(232,163,23,0.85)";
+        const plan = planPipe(state.pipePreview.x1, state.pipePreview.y1, state.pipePreview.x2, state.pipePreview.y2, state.pipeStart, false);
+        const blocked = plan.reason === "rock" || plan.reason === "cash";
+        ctx.strokeStyle = blocked ? "rgba(220,64,48,0.95)" : plan.hitPocket ? "rgba(92,196,110,0.95)" : "rgba(232,176,48,0.95)";
         ctx.setLineDash([6, 4]);
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 3.4;
         ctx.beginPath();
-        ctx.moveTo(state.pipePreview.x1, state.pipePreview.y1);
-        ctx.lineTo(state.pipePreview.x2, state.pipePreview.y2);
+        ctx.moveTo(plan.x1, plan.y1);
+        ctx.lineTo(plan.x2, plan.y2);
         ctx.stroke();
         ctx.setLineDash([]);
-        const plen = dist(state.pipePreview.x1, state.pipePreview.y1, state.pipePreview.x2, state.pipePreview.y2);
+        const plen = plan.len || dist(state.pipePreview.x1, state.pipePreview.y1, state.pipePreview.x2, state.pipePreview.y2);
         if (plen >= 14) {
-          const cost = Math.ceil(plen * PIPE_RATE);
-          const lx = clamp(state.pipePreview.x2 + 12, 28, W - 28);
-          const ly = clamp(state.pipePreview.y2 - 12, layout.surfaceY + 22, H - layout.tools - 12);
+          const cost = plan.cost || Math.ceil(plen * PIPE_RATE);
+          const lx = clamp(plan.x2 + 12, 28, W - 28);
+          const ly = clamp(plan.y2 - 12, layout.surfaceY + 22, H - layout.tools - 12);
           ctx.fillStyle = "rgba(20,14,10,0.82)";
           ctx.beginPath();
           ctx.roundRect(lx - 18, ly - 11, 36, 18, 8);
           ctx.fill();
-          ctx.fillStyle = state.cash >= cost ? "#f6e27a" : "#f0a090";
+          ctx.fillStyle = blocked ? "#f0a090" : plan.hitPocket ? "#9be7a8" : "#f6e27a";
           ctx.font = "bold 11px sans-serif";
           ctx.textAlign = "center";
           ctx.fillText("$" + cost, lx, ly + 3);
@@ -1422,44 +1526,62 @@
       return node;
     }
 
-    function finishPipeGesture() {
+    function grabPipeTarget(x, y, scanning) {
+      const nodeR = scanning ? SCAN_NODE_GRAB_R : NODE_GRAB_R;
+      const segR = scanning ? SCAN_NODE_GRAB_R : PIPE_SEG_GRAB_R;
+      const grab = pipeGrabAt(x, y, nodeR, segR);
+      if (grab) return grab;
+      if (!scanning) {
+        const rig = rigConnectionAt(x, y, RIG_GRAB_R);
+        if (rig) return { node: rig };
+      }
+      return null;
+    }
+
+    function finishPipeGesture(p) {
+      if (p && state.pipeStart) {
+        state.pipePreview = { x1: state.pipeStart.x, y1: state.pipeStart.y, x2: p.x, y2: Math.max(p.y, layout.surfaceY + 10) };
+      }
       if (state.pipeStart && state.pipePreview && downPos) {
-        const moved = dist(downPos.x, downPos.y, state.pipePreview.x2, state.pipePreview.y2);
+        const end = p || { x: state.pipePreview.x2, y: state.pipePreview.y2 };
+        const moved = dist(downPos.x, downPos.y, end.x, end.y);
         const fromNode = dist(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2);
         const draggedOut = moved > PIPE_DRAG_MIN && fromNode > 14;
         if (draggedOut) {
           commitPipe(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2, state.pipeStart);
-        } else if (state.tool === "pipe" && fromNode <= PIPE_DRAG_MIN) {
+        } else {
           state.selectedNode = state.pipeStart;
         }
+      } else if (pendingGrab && downPos) {
+        const node = nodeFromGrab(pendingGrab);
+        if (node) state.selectedNode = node;
       }
       state.pipeStart = null;
       state.pipePreview = null;
     }
 
     function handleDown(e) {
-      if (e.target !== canvas) return;
+      if (e.target !== canvas && e.target !== document.body) return;
       if (e.isPrimary === false) return;
-      if (activePointer != null && e.pointerId !== activePointer) return;
+      if (dragging && activePointer != null && e.pointerId !== activePointer) return;
+      if (dragging) handleUp(e);
       e.preventDefault();
       unlockAudio();
       if (!state.started || state.paused) return;
       const p = pointerPos(e);
       dragging = true;
-      activePointer = e.pointerId;
+      activePointer = e.pointerId != null ? e.pointerId : 1;
       downPos = p;
       pendingScan = null;
       pendingGrab = null;
-      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-
-      const rigNode = rigConnectionAt(p.x, p.y, RIG_GRAB_R);
-      if (rigNode) {
-        beginPipe(rigNode, p);
-        return;
+      if (e.pointerId != null) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
       }
 
-      const grabR = state.tool === "scan" ? SCAN_NODE_GRAB_R : NODE_GRAB_R;
-      const grab = underground(p.y) || state.tool === "pipe" ? pipeGrabAt(p.x, p.y, grabR, state.tool === "scan" ? SCAN_NODE_GRAB_R : PIPE_SEG_GRAB_R) : null;
+      const scanning = state.tool === "scan";
+      const grab = (underground(p.y) || onSurface(p.y) || state.tool === "pipe")
+        ? grabPipeTarget(p.x, p.y, scanning)
+        : null;
 
       if (state.tool === "pipe") {
         if (grab && grab.node) beginPipe(grab.node, p);
@@ -1471,13 +1593,13 @@
         return;
       }
 
-      if (grab && state.tool !== "scan") {
+      if (grab && !scanning) {
         if (grab.node) beginPipe(grab.node, p);
         else pendingGrab = grab;
         return;
       }
 
-      if (state.tool === "scan" && underground(p.y)) {
+      if (scanning && underground(p.y)) {
         if (grab) pendingScan = { x: p.x, y: p.y, grab };
         else doScan(p.x, p.y);
         return;
@@ -1494,7 +1616,7 @@
 
     function handleMove(e) {
       if (!dragging) return;
-      if (activePointer != null && e.pointerId !== activePointer) return;
+      if (activePointer != null && e.pointerId != null && e.pointerId !== activePointer) return;
       e.preventDefault();
       const p = pointerPos(e);
       if (pendingScan && downPos && dist(downPos.x, downPos.y, p.x, p.y) > 12) {
@@ -1511,13 +1633,14 @@
 
     function handleUp(e) {
       if (!dragging) return;
-      if (e && activePointer != null && e.pointerId != null && e.pointerId !== activePointer) return;
+      if (e && e.isPrimary === false) return;
+      const p = e ? pointerPos(e) : null;
       dragging = false;
       if (pendingScan) {
         doScan(pendingScan.x, pendingScan.y);
         pendingScan = null;
       } else {
-        finishPipeGesture();
+        finishPipeGesture(p);
       }
       pendingGrab = null;
       if (activePointer != null) {
@@ -1529,11 +1652,68 @@
       state.pipePreview = null;
     }
 
-    canvas.addEventListener("pointerdown", handleDown, { passive: false });
-    window.addEventListener("pointermove", handleMove, { passive: false });
-    window.addEventListener("pointerup", handleUp);
-    window.addEventListener("pointercancel", handleUp);
-    canvas.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
+    function touchAsPointer(e) {
+      const t = (e.changedTouches && e.changedTouches[0]) || (e.touches && e.touches[0]);
+      if (!t) return null;
+      return {
+        target: e.target,
+        pointerId: t.identifier,
+        pointerType: "touch",
+        isPrimary: true,
+        clientX: t.clientX,
+        clientY: t.clientY,
+        preventDefault: () => e.preventDefault(),
+        touches: e.touches,
+        changedTouches: e.changedTouches
+      };
+    }
+
+    let inputSource = null;
+    canvas.addEventListener("pointerdown", e => {
+      if (inputSource === "touch" && dragging) return;
+      inputSource = "pointer";
+      handleDown(e);
+    }, { passive: false });
+    window.addEventListener("pointermove", e => {
+      if (inputSource === "touch") return;
+      handleMove(e);
+    }, { passive: false });
+    window.addEventListener("pointerup", e => {
+      if (inputSource === "touch") return;
+      handleUp(e);
+      inputSource = null;
+    });
+    window.addEventListener("pointercancel", e => {
+      if (inputSource === "touch") return;
+      handleUp(e);
+      inputSource = null;
+    });
+    canvas.addEventListener("touchstart", e => {
+      e.preventDefault();
+      if (inputSource === "pointer" && dragging) return;
+      const p = touchAsPointer(e);
+      if (!p) return;
+      inputSource = "touch";
+      handleDown(p);
+    }, { passive: false });
+    canvas.addEventListener("touchmove", e => {
+      e.preventDefault();
+      if (inputSource !== "touch") return;
+      const p = touchAsPointer(e);
+      if (p) handleMove(p);
+    }, { passive: false });
+    window.addEventListener("touchend", e => {
+      if (inputSource !== "touch") return;
+      const p = touchAsPointer(e);
+      if (p) handleUp(p);
+      inputSource = null;
+    }, { passive: false });
+    window.addEventListener("touchcancel", e => {
+      if (inputSource !== "touch") return;
+      const p = touchAsPointer(e);
+      if (p) handleUp(p);
+      inputSource = null;
+    }, { passive: false });
     document.addEventListener("touchmove", e => { if (e.target === canvas || e.target === document.body) e.preventDefault(); }, { passive: false });
     document.addEventListener("gesturestart", e => e.preventDefault());
     document.addEventListener("dblclick", e => e.preventDefault());
@@ -1572,13 +1752,15 @@
           nodes: state.nodes.map(n => ({ x: n.x, y: n.y, kind: n.kind })),
           connections: state.rigs.map(r => ({ x: r.x, y: layout.surfaceY + 16 })),
           pockets: state.pockets.map(p => ({ x: p.x, y: p.y, rx: p.rx, ry: p.ry, oil: p.oil, revealed: p.revealed, connected: p.connected, blobs: p.blobs })),
-          rocks: state.rocks.map(r => ({ x: r.x, y: r.y, rx: r.rx, ry: r.ry })),
+          rocks: state.rocks.map(r => ({ x: r.x, y: r.y, rx: r.rx, ry: r.ry, rot: r.rot || ROCK_ROT })),
           prices: { left: state.left.price, right: state.right.price },
           month: state.month, surfaceY: layout.surfaceY, tool: state.tool,
-          sellMode: state.sellMode, W, H, toolsTop: H - layout.tools
+          sellMode: state.sellMode, W, H, toolsTop: H - layout.tools,
+          seed: state.seed, version: BUILD_VERSION, cashLeft: state.cash
         };
       },
       start() { beginLevel(false); },
+      startSeed(seed) { state.seed = seed; beginLevel(true); },
       setTool(tool) {
         state.tool = tool;
         document.querySelectorAll(".tool").forEach(b => b.classList.toggle("active", b.dataset.tool === tool));
