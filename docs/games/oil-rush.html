@@ -1,0 +1,1342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Oil Rush">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a120c">
+  <meta name="format-detection" content="telephone=no">
+  <title>Oil Rush</title>
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%231a120c'/%3E%3Crect y='108' width='180' height='72' fill='%236b4423'/%3E%3Cpath d='M78 108 L90 42 L102 108 Z' fill='%23d8c09a' stroke='%233b2a1a' stroke-width='4'/%3E%3Cpath d='M90 46 L128 62' stroke='%233b2a1a' stroke-width='6' stroke-linecap='round'/%3E%3Ccircle cx='128' cy='62' r='7' fill='%23e8a317'/%3E%3Cellipse cx='58' cy='142' rx='22' ry='12' fill='%231a120c'/%3E%3C/svg%3E">
+  <link rel="icon" href="../favicon.ico">
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --hud: #1c130d;
+      --gold: #e8a317;
+      --ink: #f6ead7;
+      --muted: #cbb89a;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #140e0a;
+      color: var(--ink);
+      font-family: "Avenir Next", "Segoe UI", sans-serif;
+      touch-action: none;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-text-size-adjust: 100%;
+    }
+    #game {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: block;
+      touch-action: none;
+    }
+    #hud {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) 8px calc(10px + var(--safe-left));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    .hud-row {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+      pointer-events: auto;
+    }
+    .pill {
+      background: rgba(20, 14, 10, 0.78);
+      border: 1px solid rgba(232, 163, 23, 0.35);
+      border-radius: 12px;
+      padding: 6px 9px;
+      min-height: 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      backdrop-filter: blur(8px);
+    }
+    .pill .k { font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .pill .v { font-size: 16px; font-weight: 800; line-height: 1.1; }
+    .grow { flex: 1; }
+    #mute, .mode, .tool, .overlay-btn, #home {
+      appearance: none;
+      border: 1px solid rgba(232, 163, 23, 0.4);
+      background: rgba(28, 19, 13, 0.88);
+      color: var(--ink);
+      border-radius: 12px;
+      font: inherit;
+      font-weight: 700;
+      touch-action: manipulation;
+    }
+    #mute, #home {
+      width: 44px;
+      min-height: 40px;
+      font-size: 16px;
+    }
+    #modes {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      pointer-events: auto;
+    }
+    .mode {
+      min-height: 36px;
+      font-size: 11px;
+      padding: 4px 2px;
+    }
+    .mode.active, .tool.active {
+      background: #e8a317;
+      color: #1a120c;
+      border-color: #f3d27a;
+    }
+    #tools {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      z-index: 3;
+      padding: 8px calc(8px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(8px + var(--safe-left));
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      background: linear-gradient(180deg, transparent, rgba(12, 8, 6, 0.72) 28%);
+    }
+    .tool {
+      min-height: 58px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 11px;
+      padding: 4px 2px;
+    }
+    .tool small { font-weight: 600; color: var(--muted); font-size: 10px; }
+    .tool.active small { color: #3b2a12; }
+    #hint {
+      position: fixed;
+      left: calc(10px + var(--safe-left));
+      right: calc(10px + var(--safe-right));
+      bottom: calc(74px + var(--safe-bottom));
+      z-index: 3;
+      pointer-events: none;
+      text-align: center;
+      font-size: 12px;
+      color: #f6ead7;
+      text-shadow: 0 1px 3px #000;
+    }
+    #overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: calc(20px + var(--safe-top)) 18px calc(20px + var(--safe-bottom));
+      background: rgba(10, 7, 5, 0.62);
+    }
+    #overlay.show { display: flex; }
+    .sheet {
+      width: min(420px, 100%);
+      background: linear-gradient(180deg, #3a2718, #22160f);
+      border: 1px solid rgba(232, 163, 23, 0.4);
+      border-radius: 22px;
+      padding: 20px 18px 16px;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+    }
+    .sheet h1 { margin: 0 0 8px; font-size: 30px; }
+    .sheet p { margin: 0 0 12px; color: var(--muted); line-height: 1.4; }
+    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 16px; }
+    .stats div { background: rgba(0,0,0,0.22); border-radius: 12px; padding: 8px 10px; }
+    .stats span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .stats b { font-size: 18px; }
+    .overlay-actions { display: flex; gap: 8px; }
+    .overlay-btn {
+      flex: 1;
+      min-height: 48px;
+      font-size: 16px;
+      background: #e8a317;
+      color: #1a120c;
+    }
+    .overlay-btn.secondary { background: rgba(28,19,13,0.9); color: var(--ink); }
+    #toast {
+      position: fixed;
+      top: calc(118px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 4;
+      background: rgba(140, 32, 22, 0.92);
+      color: white;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      display: none;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div class="hud-row">
+      <button id="home" type="button" aria-label="Back to games">⌂</button>
+      <div class="pill grow"><span class="k">Cash</span><span class="v" id="cash">$0</span></div>
+      <div class="pill"><span class="k">Stored</span><span class="v" id="stored">0 bbl</span></div>
+      <div class="pill"><span class="k">Season</span><span class="v" id="month">Jan</span></div>
+      <button id="mute" type="button" aria-label="Mute">♪</button>
+    </div>
+    <div id="modes">
+      <button class="mode active" data-mode="auto" type="button">Auto best</button>
+      <button class="mode" data-mode="left" type="button">Left buyer</button>
+      <button class="mode" data-mode="right" type="button">Right buyer</button>
+      <button class="mode" data-mode="hold" type="button">Hold / silos</button>
+    </div>
+  </div>
+  <div id="hint">Tap Start, then scan underground for oil.</div>
+  <div id="tools">
+    <button class="tool active" data-tool="scan" type="button">Scan<small>Free</small></button>
+    <button class="tool" data-tool="rig" type="button">Rig<small>$160</small></button>
+    <button class="tool" data-tool="pipe" type="button">Pipe<small>$2/ft</small></button>
+    <button class="tool" data-tool="tank" type="button">Silo<small>$110</small></button>
+    <button class="tool" data-tool="wagon" type="button">Wagon<small>$85</small></button>
+  </div>
+  <div id="toast"></div>
+  <div id="overlay" class="show">
+    <div class="sheet" id="sheet"></div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const START_CASH = 900;
+    const RIG_COST = 160;
+    const TANK_COST = 110;
+    const WAGON_COST = 85;
+    const PIPE_RATE = 1.8;
+    const RIG_CAP = 22;
+    const TANK_CAP = 88;
+    const WAGON_CAP = 14;
+    const MONTH_LEN = 8.5;
+    const PUMP_RATE = 4.4;
+
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const overlay = document.getElementById("overlay");
+    const sheet = document.getElementById("sheet");
+    const hintEl = document.getElementById("hint");
+    const toastEl = document.getElementById("toast");
+
+    let dpr = 1, W = 390, H = 844;
+    let lastTs = 0;
+    let sprites = {};
+    let audio = { ctx: null, muted: false, unlocked: false };
+    let toastTimer = 0;
+
+    const layout = {
+      hud: 118, tools: 78, surfaceY: 250, groundTop: 236,
+      leftX: 36, rightX: 354, minX: 78, maxX: 312
+    };
+
+    const state = {
+      started: false, ended: false, paused: true,
+      seed: 1, level: 1, cash: START_CASH, startCash: START_CASH,
+      soldBarrels: 0, pumpedBarrels: 0, peakPrice: 0, revenue: 0,
+      seasonTime: 0, month: 1, tool: "scan", sellMode: "auto",
+      pockets: [], rocks: [], rigs: [], tanks: [], pipes: [], wagons: [],
+      nodes: [], scans: [], particles: [], popups: [], clouds: [],
+      left: { price: 8.4, hist: [8.4], trend: 0, flash: 0 },
+      right: { price: 9.1, hist: [9.1], trend: 0, flash: 0 },
+      pipeStart: null, pipePreview: null, selectedNode: null,
+      strata: null, hint: "", gusher: false
+    };
+
+    function mulberry32(a) {
+      return function() {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function lerp(a, b, t) { return a + (b - a) * t; }
+    function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
+    function money(n) { return "$" + Math.round(n).toLocaleString(); }
+
+    function svgUrl(svg) {
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    function bake(svg, w, h) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = Math.ceil(w * 2);
+          c.height = Math.ceil(h * 2);
+          const g = c.getContext("2d");
+          g.drawImage(img, 0, 0, c.width, c.height);
+          c.w = w; c.h = h;
+          resolve(c);
+        };
+        img.onerror = reject;
+        img.src = svgUrl(svg);
+      });
+    }
+
+    const SVG = {
+      derrick: `<svg xmlns="http://www.w3.org/2000/svg" width="78" height="118" viewBox="0 0 78 118">
+        <rect x="10" y="108" width="58" height="8" rx="2" fill="#4a3422"/>
+        <path d="M18 110 L34 16 L44 16 L60 110" fill="#7a4e2a" stroke="#3b2616" stroke-width="2"/>
+        <path d="M24 110 L36 22 L42 22 L54 110" fill="#c4a06a"/>
+        <path d="M22 92 H56 M24 74 H54 M27 56 H51 M30 38 H48" stroke="#5a381c" stroke-width="2.2"/>
+        <path d="M20 110 L39 16 M58 110 L39 16" stroke="#2f2116" stroke-width="1.4"/>
+        <rect x="31" y="8" width="16" height="12" rx="2" fill="#8e9aa6" stroke="#2c343c"/>
+        <rect x="36" y="4" width="6" height="8" fill="#5d6a75"/>
+        <rect x="14" y="100" width="50" height="8" fill="#6d6a62" stroke="#2c2a26"/>
+        <circle cx="22" cy="104" r="1.4" fill="#d9d3c5"/><circle cx="56" cy="104" r="1.4" fill="#d9d3c5"/>
+      </svg>`,
+      silo: `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="78" viewBox="0 0 52 78">
+        <ellipse cx="26" cy="16" rx="18" ry="8" fill="#9aa3ab" stroke="#2d343a"/>
+        <rect x="8" y="16" width="36" height="50" fill="#7d868e" stroke="#2d343a"/>
+        <ellipse cx="26" cy="66" rx="18" ry="8" fill="#5e676e" stroke="#2d343a"/>
+        <rect x="8" y="16" width="8" height="50" fill="#aeb6bd" opacity=".45"/>
+        <g fill="#d7dde2"><circle cx="14" cy="26" r="1.3"/><circle cx="38" cy="26" r="1.3"/><circle cx="14" cy="40" r="1.3"/><circle cx="38" cy="40" r="1.3"/><circle cx="14" cy="54" r="1.3"/><circle cx="38" cy="54" r="1.3"/></g>
+        <rect x="20" y="4" width="12" height="8" rx="2" fill="#4d565e"/>
+        <rect x="23" y="28" width="6" height="28" rx="2" fill="#2a3136" opacity=".55"/>
+      </svg>`,
+      horse: `<svg xmlns="http://www.w3.org/2000/svg" width="62" height="44" viewBox="0 0 62 44">
+        <ellipse cx="28" cy="22" rx="17" ry="9.5" fill="#8d4e2a"/>
+        <path d="M40 20 C46 12 54 12 57 19 C54 24 47 24 42 22 Z" fill="#8d4e2a"/>
+        <path d="M55 17 L61 14 L57 21 Z" fill="#6a391c"/>
+        <circle cx="53.5" cy="17.2" r="1.2" fill="#1a120c"/>
+        <path d="M16 16 C10 8 8 12 12 18" stroke="#5a3018" stroke-width="2.2" fill="none"/>
+        <path d="M24 13 C22 5 30 5 29 13" fill="#5a3018"/>
+        <path d="M18 18 H40" stroke="#c45c26" stroke-width="2.4"/>
+        <rect x="22" y="16" width="14" height="5" rx="1" fill="#a33b22"/>
+      </svg>`,
+      wagon: `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="38" viewBox="0 0 64 38">
+        <rect x="8" y="7" width="44" height="17" rx="8" fill="#3f4d3a" stroke="#1d241c" stroke-width="1.6"/>
+        <rect x="13" y="11" width="34" height="6" rx="3" fill="#1a120c" opacity=".5"/>
+        <rect x="4" y="14" width="8" height="3" fill="#6b4423"/>
+        <circle cx="20" cy="28" r="6.2" fill="#2b241c" stroke="#c4a06a" stroke-width="1.5"/>
+        <circle cx="42" cy="28" r="6.2" fill="#2b241c" stroke="#c4a06a" stroke-width="1.5"/>
+        <circle cx="20" cy="28" r="1.7" fill="#c4a06a"/><circle cx="42" cy="28" r="1.7" fill="#c4a06a"/>
+      </svg>`,
+      buyerL: `<svg xmlns="http://www.w3.org/2000/svg" width="70" height="78" viewBox="0 0 70 78">
+        <rect x="8" y="28" width="54" height="46" fill="#8b2e1f" stroke="#3b160f" stroke-width="2"/>
+        <path d="M4 30 L35 8 L66 30 Z" fill="#5c1d14" stroke="#3b160f" stroke-width="2"/>
+        <rect x="16" y="40" width="16" height="16" fill="#f0d7a2"/>
+        <rect x="40" y="48" width="14" height="26" fill="#3b160f"/>
+        <rect x="14" y="18" width="42" height="16" rx="2" fill="#f3e2b8" stroke="#6a4a22"/>
+        <rect x="6" y="72" width="58" height="6" fill="#4a3422"/>
+      </svg>`,
+      buyerR: `<svg xmlns="http://www.w3.org/2000/svg" width="70" height="78" viewBox="0 0 70 78">
+        <rect x="8" y="28" width="54" height="46" fill="#2f5d3a" stroke="#16301d" stroke-width="2"/>
+        <path d="M4 30 L35 8 L66 30 Z" fill="#1e3d26" stroke="#16301d" stroke-width="2"/>
+        <rect x="16" y="40" width="16" height="16" fill="#f0d7a2"/>
+        <rect x="40" y="48" width="14" height="26" fill="#16301d"/>
+        <rect x="14" y="18" width="42" height="16" rx="2" fill="#f3e2b8" stroke="#6a4a22"/>
+        <rect x="6" y="72" width="58" height="6" fill="#4a3422"/>
+      </svg>`,
+      cloud: `<svg xmlns="http://www.w3.org/2000/svg" width="90" height="36" viewBox="0 0 90 36">
+        <ellipse cx="28" cy="22" rx="20" ry="10" fill="#fff6e4" opacity=".86"/>
+        <ellipse cx="48" cy="18" rx="22" ry="12" fill="#fffaf0" opacity=".9"/>
+        <ellipse cx="66" cy="22" rx="16" ry="9" fill="#fff3dc" opacity=".84"/>
+      </svg>`,
+      dowser: `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28">
+        <circle cx="14" cy="14" r="11" fill="none" stroke="#f3d27a" stroke-width="2"/>
+        <circle cx="14" cy="14" r="4" fill="#e8a317"/>
+        <path d="M14 3 V7 M14 21 V25 M3 14 H7 M21 14 H25" stroke="#f3d27a" stroke-width="2"/>
+      </svg>`
+    };
+
+    async function loadSprites() {
+      const entries = await Promise.all(Object.entries(SVG).map(async ([k, svg]) => {
+        const m = svg.match(/width="(\d+)" height="(\d+)"/);
+        return [k, await bake(svg, +m[1], +m[2])];
+      }));
+      sprites = Object.fromEntries(entries);
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 3);
+      W = Math.max(320, window.innerWidth);
+      H = Math.max(480, window.innerHeight);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      canvas.style.width = W + "px";
+      canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top")) || 0;
+      const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom")) || 0;
+      layout.hud = 112 + Math.max(safeTop, 0);
+      layout.tools = 74 + Math.max(safeBottom, 0);
+      layout.surfaceY = Math.round(layout.hud + (H - layout.hud - layout.tools) * 0.27);
+      layout.groundTop = layout.surfaceY - 16;
+      layout.leftX = 38;
+      layout.rightX = W - 38;
+      layout.minX = 86;
+      layout.maxX = W - 86;
+      if (state.started) paintStrata();
+    }
+
+    function toast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = "block";
+      toastTimer = 1.6;
+    }
+
+    function unlockAudio() {
+      if (audio.unlocked) return;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audio.ctx = new AC();
+      if (audio.ctx.state === "suspended") audio.ctx.resume();
+      audio.unlocked = true;
+    }
+
+    function beep(freq, dur, type, gain) {
+      if (audio.muted || !audio.ctx) return;
+      const t = audio.ctx.currentTime;
+      const o = audio.ctx.createOscillator();
+      const g = audio.ctx.createGain();
+      o.type = type || "sine";
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(gain || 0.05, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(audio.ctx.destination);
+      o.start(t); o.stop(t + dur);
+    }
+
+    function sfx(kind) {
+      if (kind === "drill") { beep(90, 0.12, "sawtooth", 0.03); beep(140, 0.08, "square", 0.02); }
+      if (kind === "strike") { beep(220, 0.12, "triangle", 0.05); beep(440, 0.18, "sine", 0.04); }
+      if (kind === "sale") { beep(660, 0.08, "square", 0.04); beep(880, 0.12, "triangle", 0.04); }
+      if (kind === "place") { beep(180, 0.08, "triangle", 0.04); }
+      if (kind === "deny") { beep(110, 0.12, "sawtooth", 0.04); }
+      if (kind === "scan") { beep(520, 0.16, "sine", 0.03); }
+    }
+
+    function showIntro() {
+      overlay.classList.add("show");
+      sheet.innerHTML = `
+        <h1>Oil Rush</h1>
+        <p>Scan the frontier soil, raise derricks, lay pipe into hidden crude, and sell to the higher-paying buyer before the season ends.</p>
+        <p>Scan underground, place a rig, drag pipe from the drillhead into a pocket, then buy a wagon to haul oil to market.</p>
+        <div class="overlay-actions">
+          <button class="overlay-btn" id="startBtn" type="button">Start Drilling</button>
+        </div>`;
+      document.getElementById("startBtn").onclick = () => { unlockAudio(); beginLevel(false); };
+    }
+
+    function showSummary() {
+      state.ended = true;
+      state.paused = true;
+      const profit = state.cash - state.startCash;
+      const efficiency = state.pumpedBarrels ? Math.round(100 * state.soldBarrels / state.pumpedBarrels) : 0;
+      overlay.classList.add("show");
+      sheet.innerHTML = `
+        <h1>Season Over</h1>
+        <p>Level ${state.level} is in the books. The buyers are closing their boards.</p>
+        <div class="stats">
+          <div><span>Barrels sold</span><b>${state.soldBarrels.toFixed(0)}</b></div>
+          <div><span>Peak price</span><b>$${state.peakPrice.toFixed(2)}</b></div>
+          <div><span>Profit</span><b>${money(profit)}</b></div>
+          <div><span>Efficiency</span><b>${efficiency}%</b></div>
+        </div>
+        <div class="overlay-actions">
+          <button class="overlay-btn secondary" id="replayBtn" type="button">Replay</button>
+          <button class="overlay-btn" id="nextBtn" type="button">Next Level</button>
+        </div>`;
+      document.getElementById("replayBtn").onclick = () => beginLevel(true);
+      document.getElementById("nextBtn").onclick = () => { state.level += 1; beginLevel(false); };
+    }
+
+    function beginLevel(replay) {
+      overlay.classList.remove("show");
+      state.started = true;
+      state.ended = false;
+      state.paused = false;
+      if (!replay) state.seed = (Math.random() * 1e9) | 0;
+      resetWorld();
+      generateLevel(state.seed);
+      paintStrata();
+      syncHud();
+    }
+
+    function resetWorld() {
+      state.cash = START_CASH;
+      state.startCash = START_CASH;
+      state.soldBarrels = 0;
+      state.pumpedBarrels = 0;
+      state.peakPrice = 0;
+      state.revenue = 0;
+      state.seasonTime = 0;
+      state.month = 1;
+      state.tool = "scan";
+      state.sellMode = "auto";
+      state.pockets = [];
+      state.rocks = [];
+      state.rigs = [];
+      state.tanks = [];
+      state.pipes = [];
+      state.wagons = [];
+      state.nodes = [];
+      state.scans = [];
+      state.particles = [];
+      state.popups = [];
+      state.pipeStart = null;
+      state.pipePreview = null;
+      state.selectedNode = null;
+      state.gusher = false;
+      state.left = { price: 8.2, hist: [8.2], trend: 0, flash: 0 };
+      state.right = { price: 9.0, hist: [9.0], trend: 0, flash: 0 };
+      state.clouds = [
+        { x: 20, y: layout.hud + 18, s: 1, v: 12 },
+        { x: W * 0.45, y: layout.hud + 36, s: 0.8, v: 8 },
+        { x: W * 0.75, y: layout.hud + 12, s: 1.15, v: 10 }
+      ];
+      document.querySelectorAll(".tool").forEach(b => b.classList.toggle("active", b.dataset.tool === "scan"));
+      document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === "auto"));
+    }
+
+    function generateLevel(seed) {
+      const rng = mulberry32(seed);
+      const ugTop = layout.surfaceY + 10;
+      const ugBot = H - layout.tools - 8;
+      const ugH = ugBot - ugTop;
+      const pocketCount = 5 + Math.floor(rng() * 3);
+      for (let i = 0; i < pocketCount; i++) {
+        const rx = 16 + rng() * 18;
+        const ry = 12 + rng() * 14;
+        const x = 28 + rng() * (W - 56);
+        const y = ugTop + 28 + rng() * (ugH - 56);
+        const oil = 28 + rng() * 70 + (y - ugTop) * 0.08;
+        state.pockets.push({
+          x, y, rx, ry, oil, maxOil: oil, revealed: false, connected: false,
+          blobs: [
+            { dx: 0, dy: 0, rx, ry },
+            { dx: (rng() - 0.5) * rx, dy: (rng() - 0.5) * ry, rx: rx * 0.7, ry: ry * 0.7 }
+          ]
+        });
+      }
+      const rockCount = 3 + Math.floor(rng() * 3);
+      for (let i = 0; i < rockCount; i++) {
+        state.rocks.push({
+          x: 24 + rng() * (W - 48),
+          y: ugTop + 20 + rng() * (ugH - 40),
+          rx: 12 + rng() * 16,
+          ry: 8 + rng() * 12
+        });
+      }
+    }
+
+    function paintStrata() {
+      const c = document.createElement("canvas");
+      c.width = Math.floor(W * dpr);
+      c.height = Math.floor(H * dpr);
+      const g = c.getContext("2d");
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const top = layout.surfaceY;
+      const bot = H - layout.tools;
+      const h = bot - top;
+      const layers = [
+        { y0: top, y1: top + h * 0.18, c1: "#6d4a28", c2: "#5a3b1e" },
+        { y0: top + h * 0.18, y1: top + h * 0.42, c1: "#8d4d34", c2: "#733c28" },
+        { y0: top + h * 0.42, y1: top + h * 0.70, c1: "#c4965c", c2: "#a67842" },
+        { y0: top + h * 0.70, y1: bot + 4, c1: "#3d474c", c2: "#2b3337" }
+      ];
+      const rng = mulberry32(state.seed ^ 99);
+      for (const L of layers) {
+        const grd = g.createLinearGradient(0, L.y0, 0, L.y1);
+        grd.addColorStop(0, L.c1); grd.addColorStop(1, L.c2);
+        g.fillStyle = grd;
+        g.fillRect(0, L.y0, W, L.y1 - L.y0);
+        for (let i = 0; i < 90; i++) {
+          g.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.08)";
+          g.fillRect(rng() * W, L.y0 + rng() * (L.y1 - L.y0), 2 + rng() * 8, 1 + rng() * 3);
+        }
+      }
+      state.strata = c;
+    }
+
+    function surfaceBlocked(x) {
+      if (x < layout.minX || x > layout.maxX) return true;
+      for (const r of state.rigs) if (Math.abs(r.x - x) < 48) return true;
+      for (const t of state.tanks) if (Math.abs(t.x - x) < 42) return true;
+      return false;
+    }
+
+    function addNode(x, y, kind, ref) {
+      const existing = state.nodes.find(n => dist(n.x, n.y, x, y) < 10);
+      if (existing) return existing;
+      const n = { id: state.nodes.length, x, y, kind, ref };
+      state.nodes.push(n);
+      return n;
+    }
+
+    function nearestNode(x, y, maxD) {
+      let best = null, bd = maxD;
+      for (const n of state.nodes) {
+        const d = dist(n.x, n.y, x, y);
+        if (d < bd) { bd = d; best = n; }
+      }
+      return best;
+    }
+
+    function inRock(x, y) {
+      return state.rocks.some(r => ((x - r.x) ** 2) / (r.rx ** 2) + ((y - r.y) ** 2) / (r.ry ** 2) <= 1);
+    }
+
+    function segmentHitsRock(x1, y1, x2, y2) {
+      const steps = Math.max(6, Math.ceil(dist(x1, y1, x2, y2) / 6));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        if (inRock(lerp(x1, x2, t), lerp(y1, y2, t))) return true;
+      }
+      return false;
+    }
+
+    function pocketAt(x, y) {
+      return state.pockets.find(p => ((x - p.x) ** 2) / ((p.rx + 6) ** 2) + ((y - p.y) ** 2) / ((p.ry + 6) ** 2) <= 1);
+    }
+
+    function segmentHitsPocket(x1, y1, x2, y2) {
+      const steps = Math.max(8, Math.ceil(dist(x1, y1, x2, y2) / 5));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const p = pocketAt(lerp(x1, x2, t), lerp(y1, y2, t));
+        if (p) return p;
+      }
+      return null;
+    }
+
+    function tryPlaceRig(x) {
+      if (surfaceBlocked(x)) { toast("Need clear ground away from the buyers"); sfx("deny"); return; }
+      if (state.cash < RIG_COST) { toast("Not enough cash for a rig"); sfx("deny"); return; }
+      state.cash -= RIG_COST;
+      const rig = { x, oil: 0, pump: 0, gush: 0 };
+      state.rigs.push(rig);
+      addNode(x, layout.surfaceY + 16, "rig", rig);
+      sfx("place"); sfx("drill");
+      syncHud();
+    }
+
+    function tryPlaceTank(x) {
+      if (surfaceBlocked(x)) { toast("Need clear ground for a silo"); sfx("deny"); return; }
+      if (state.cash < TANK_COST) { toast("Not enough cash for a silo"); sfx("deny"); return; }
+      state.cash -= TANK_COST;
+      state.tanks.push({ x, oil: 0 });
+      sfx("place");
+      syncHud();
+    }
+
+    function tryBuyWagon() {
+      if (state.cash < WAGON_COST) { toast("Not enough cash for a wagon"); sfx("deny"); return; }
+      state.cash -= WAGON_COST;
+      state.wagons.push({
+        x: W * 0.5, dir: 1, oil: 0, state: "seek", target: null,
+        bob: 0, legs: 0, wait: 0
+      });
+      sfx("place");
+      syncHud();
+    }
+
+    function commitPipe(x1, y1, x2, y2) {
+      y1 = Math.max(y1, layout.surfaceY + 8);
+      y2 = Math.max(y2, layout.surfaceY + 8);
+      const startNode = nearestNode(x1, y1, 22);
+      if (!startNode) { toast("Start pipe from a drillhead or joint"); sfx("deny"); return false; }
+      let endX = x2, endY = y2;
+      const hitPocket = segmentHitsPocket(startNode.x, startNode.y, endX, endY);
+      if (hitPocket) { endX = hitPocket.x; endY = hitPocket.y; }
+      const endNodeNear = nearestNode(endX, endY, 18);
+      if (endNodeNear) { endX = endNodeNear.x; endY = endNodeNear.y; }
+      const len = dist(startNode.x, startNode.y, endX, endY);
+      if (len < 14) return false;
+      if (segmentHitsRock(startNode.x, startNode.y, endX, endY)) { toast("Pipe can't cut through rock"); sfx("deny"); return false; }
+      const cost = Math.ceil(len * PIPE_RATE);
+      if (state.cash < cost) { toast("Not enough cash for that pipe"); sfx("deny"); return false; }
+      state.cash -= cost;
+      const endNode = hitPocket ? addNode(hitPocket.x, hitPocket.y, "pocket", hitPocket) : addNode(endX, endY, "joint", null);
+      state.pipes.push({ a: startNode, b: endNode, len });
+      if (hitPocket) {
+        hitPocket.connected = true;
+        hitPocket.revealed = true;
+        sfx("strike");
+        toast("Oil strike! Crude is pumping.");
+      } else sfx("drill");
+      syncHud();
+      return true;
+    }
+
+    function neighbors(node) {
+      const out = [];
+      for (const p of state.pipes) {
+        if (p.a === node) out.push(p.b);
+        else if (p.b === node) out.push(p.a);
+      }
+      return out;
+    }
+
+    function connectedRigs(pocket) {
+      const start = state.nodes.find(n => n.kind === "pocket" && n.ref === pocket);
+      if (!start) return [];
+      const seen = new Set([start]);
+      const q = [start];
+      const rigs = [];
+      while (q.length) {
+        const n = q.shift();
+        if (n.kind === "rig") rigs.push(n.ref);
+        for (const m of neighbors(n)) if (!seen.has(m)) { seen.add(m); q.push(m); }
+      }
+      return rigs;
+    }
+
+    function pathToRig(pocket) {
+      const start = state.nodes.find(n => n.kind === "pocket" && n.ref === pocket);
+      if (!start) return [];
+      const prev = new Map();
+      const q = [start];
+      prev.set(start, null);
+      let goal = null;
+      while (q.length) {
+        const n = q.shift();
+        if (n.kind === "rig") { goal = n; break; }
+        for (const m of neighbors(n)) if (!prev.has(m)) { prev.set(m, n); q.push(m); }
+      }
+      if (!goal) return [];
+      const path = [];
+      for (let n = goal; n; n = prev.get(n)) path.push(n);
+      return path.reverse();
+    }
+
+    function storedOil() {
+      return state.rigs.reduce((s, r) => s + r.oil, 0) + state.tanks.reduce((s, t) => s + t.oil, 0) + state.wagons.reduce((s, w) => s + w.oil, 0);
+    }
+
+    function tankSpace() { return state.tanks.reduce((s, t) => s + (TANK_CAP - t.oil), 0); }
+
+    function chooseBuyer() {
+      if (state.sellMode === "left") return "left";
+      if (state.sellMode === "right") return "right";
+      return state.left.price >= state.right.price ? "left" : "right";
+    }
+
+    function buyerX(side) { return side === "left" ? layout.leftX + 8 : layout.rightX - 8; }
+
+    function updatePrices(dt) {
+      state.priceTick = (state.priceTick || 0) + dt;
+      if (state.priceTick < 1.15) return;
+      state.priceTick = 0;
+      for (const side of ["left", "right"]) {
+        const b = state[side];
+        const drift = (Math.random() - 0.48) * 1.15 + Math.sin(state.seasonTime * 0.35 + (side === "left" ? 0 : 1.7)) * 0.25;
+        const next = clamp(b.price + drift, 4.2, 17.5);
+        b.trend = next - b.price;
+        b.price = next;
+        b.hist.push(next);
+        if (b.hist.length > 18) b.hist.shift();
+        b.flash = 0.4;
+        state.peakPrice = Math.max(state.peakPrice, next);
+      }
+    }
+
+    function updatePumping(dt) {
+      state.gusher = false;
+      for (const pocket of state.pockets) {
+        if (!pocket.connected || pocket.oil <= 0) continue;
+        const rigs = connectedRigs(pocket);
+        if (!rigs.length) continue;
+        const room = rigs.reduce((s, r) => s + Math.max(0, RIG_CAP - r.oil), 0);
+        if (room <= 0) continue;
+        const take = Math.min(pocket.oil, PUMP_RATE * dt * (0.55 + pocket.oil / pocket.maxOil), room);
+        pocket.oil -= take;
+        state.pumpedBarrels += take;
+        const share = take / rigs.length;
+        for (const r of rigs) {
+          r.oil = Math.min(RIG_CAP, r.oil + share);
+          r.pump += dt;
+        }
+        if (Math.random() < 0.35) {
+          const path = pathToRig(pocket);
+          if (path.length) state.particles.push({ kind: "drop", path, t: 0, speed: 0.55 + Math.random() * 0.3 });
+        }
+      }
+      for (const r of state.rigs) {
+        const wagonNear = state.wagons.some(w => Math.abs(w.x - r.x) < 28);
+        if (r.oil >= RIG_CAP - 0.05 && !wagonNear && tankSpace() <= 0.2) {
+          r.gush += dt;
+          state.gusher = true;
+          if (Math.random() < 0.5) state.particles.push({ kind: "gush", x: r.x, y: layout.surfaceY - 8, vx: (Math.random() - 0.5) * 40, vy: -80 - Math.random() * 50, life: 0.7 });
+        } else r.gush = 0;
+      }
+    }
+
+    function nearestSource(wagon, wantOil) {
+      let best = null, bd = 1e9;
+      const consider = (obj, kind) => {
+        if (wantOil ? obj.oil < 1 : obj.oil > TANK_CAP - 1) return;
+        const d = Math.abs(obj.x - wagon.x);
+        if (d < bd) { bd = d; best = { obj, kind }; }
+      };
+      state.rigs.forEach(r => consider(r, "rig"));
+      if (!wantOil || state.sellMode !== "hold") state.tanks.forEach(t => consider(t, "tank"));
+      if (state.sellMode === "hold" && !wantOil) state.tanks.forEach(t => consider(t, "tank"));
+      return best;
+    }
+
+    function updateWagons(dt) {
+      for (const w of state.wagons) {
+        w.legs += dt * 10;
+        w.bob += dt * 8;
+        if (w.wait > 0) { w.wait -= dt; continue; }
+        let tx = w.x;
+        if (w.oil < 1) {
+          const src = nearestSource(w, true);
+          if (src) {
+            tx = src.obj.x;
+            if (Math.abs(w.x - tx) < 8) {
+              const load = Math.min(WAGON_CAP - w.oil, src.obj.oil);
+              src.obj.oil -= load; w.oil += load; w.wait = 0.45;
+            }
+          }
+        } else if (state.sellMode === "hold") {
+          const tank = state.tanks.filter(t => t.oil < TANK_CAP - 0.5).sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x))[0];
+          if (tank) {
+            tx = tank.x;
+            if (Math.abs(w.x - tx) < 8) {
+              const put = Math.min(w.oil, TANK_CAP - tank.oil);
+              tank.oil += put; w.oil -= put; w.wait = 0.4;
+            }
+          }
+        } else {
+          const side = chooseBuyer();
+          tx = buyerX(side);
+          if (Math.abs(w.x - tx) < 10) {
+            const price = state[side].price;
+            const pay = w.oil * price;
+            state.cash += pay;
+            state.revenue += pay;
+            state.soldBarrels += w.oil;
+            state.popups.push({ x: tx, y: layout.surfaceY - 70, text: "+$" + pay.toFixed(0), life: 1.1 });
+            w.oil = 0; w.wait = 0.5;
+            sfx("sale");
+            syncHud();
+          }
+        }
+        const dx = tx - w.x;
+        if (Math.abs(dx) > 2) {
+          w.dir = dx > 0 ? 1 : -1;
+          w.x += Math.sign(dx) * 62 * dt;
+          if (Math.random() < 0.2) state.particles.push({ kind: "dust", x: w.x - w.dir * 16, y: layout.surfaceY - 2, vx: -w.dir * 12, vy: -10, life: 0.45 });
+        }
+        w.x = clamp(w.x, 24, W - 24);
+      }
+    }
+
+    function updateParticles(dt) {
+      for (const p of state.particles) {
+        p.life = (p.life || 1) - dt;
+        if (p.kind === "drop") p.t += p.speed * dt;
+        else { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 40 * dt; }
+      }
+      state.particles = state.particles.filter(p => (p.kind === "drop" ? p.t < 1 : p.life > 0));
+      for (const p of state.popups) { p.life -= dt; p.y -= 22 * dt; }
+      state.popups = state.popups.filter(p => p.life > 0);
+      for (const s of state.scans) s.r += 90 * dt;
+      state.scans = state.scans.filter(s => s.r < 120);
+      for (const s of state.scans) {
+        for (const p of state.pockets) {
+          if (!p.revealed && dist(s.x, s.y, p.x, p.y) < s.r + p.rx) p.revealed = true;
+        }
+      }
+    }
+
+    function update(dt) {
+      if (toastTimer > 0) {
+        toastTimer -= dt;
+        if (toastTimer <= 0) toastEl.style.display = "none";
+      }
+      for (const c of state.clouds) {
+        c.x += c.v * dt;
+        if (c.x > W + 50) c.x = -60;
+      }
+      if (!state.started || state.paused || state.ended) return;
+      state.seasonTime += dt;
+      const month = Math.min(12, Math.floor(state.seasonTime / MONTH_LEN) + 1);
+      if (month !== state.month) { state.month = month; syncHud(); }
+      if (state.seasonTime >= MONTH_LEN * 12) { showSummary(); return; }
+      updatePrices(dt);
+      updatePumping(dt);
+      updateWagons(dt);
+      updateParticles(dt);
+      state.left.flash = Math.max(0, state.left.flash - dt);
+      state.right.flash = Math.max(0, state.right.flash - dt);
+      if ((state.hudTick = (state.hudTick || 0) + dt) > 0.2) { state.hudTick = 0; syncHud(); }
+      updateHint();
+    }
+
+    function updateHint() {
+      let h = "Scan underground, then place a rig and lay pipe into a pocket.";
+      if (!state.pockets.some(p => p.revealed)) h = "Select Scan and tap underground to find oil.";
+      else if (!state.rigs.length) h = "Oil located. Select Rig and tap the surface above a pocket.";
+      else if (!state.pockets.some(p => p.connected)) h = "Select Pipe, drag from the drillhead down into a pocket.";
+      else if (!state.wagons.length) h = "Buy a wagon so horses can haul crude to the buyers.";
+      else if (state.sellMode === "hold" && !state.tanks.length) h = "Hold mode needs a silo. Build one on the surface.";
+      else h = "Watch left and right prices. Switch sell mode or hold oil in silos.";
+      if (state.gusher) h = "GusHER! A rig is overflowing — buy a wagon or silo.";
+      hintEl.textContent = h.replace("GusHER", "Gusher");
+    }
+
+    function syncHud() {
+      document.getElementById("cash").textContent = money(state.cash);
+      document.getElementById("stored").textContent = storedOil().toFixed(0) + " bbl";
+      document.getElementById("month").textContent = MONTHS[state.month - 1] + " · L" + state.level;
+      document.getElementById("mute").textContent = audio.muted ? "∅" : "♪";
+    }
+
+    function drawSprite(spr, x, y, flip) {
+      if (!spr) return;
+      ctx.save();
+      ctx.translate(x, y);
+      if (flip) ctx.scale(-1, 1);
+      ctx.drawImage(spr, -spr.w / 2, -spr.h, spr.w, spr.h);
+      ctx.restore();
+    }
+
+    function drawSky() {
+      const g = ctx.createLinearGradient(0, 0, 0, layout.surfaceY);
+      g.addColorStop(0, "#f3c27a");
+      g.addColorStop(0.45, "#e08945");
+      g.addColorStop(1, "#c45c26");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, layout.surfaceY + 8);
+      ctx.fillStyle = "#f6d27a";
+      ctx.beginPath();
+      ctx.arc(W * 0.78, layout.hud + 28, 22, 0, Math.PI * 2);
+      ctx.fill();
+      for (const c of state.clouds) {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.scale(c.s, c.s);
+        if (sprites.cloud) ctx.drawImage(sprites.cloud, 0, 0, sprites.cloud.w, sprites.cloud.h);
+        ctx.restore();
+      }
+      ctx.fillStyle = "#8a5a32";
+      ctx.beginPath();
+      ctx.moveTo(0, layout.surfaceY - 18);
+      ctx.quadraticCurveTo(W * 0.25, layout.surfaceY - 42, W * 0.5, layout.surfaceY - 20);
+      ctx.quadraticCurveTo(W * 0.75, layout.surfaceY - 8, W, layout.surfaceY - 24);
+      ctx.lineTo(W, layout.surfaceY + 4);
+      ctx.lineTo(0, layout.surfaceY + 4);
+      ctx.fill();
+      ctx.fillStyle = "#c4a06a";
+      ctx.fillRect(0, layout.surfaceY - 8, W, 12);
+    }
+
+    function drawBuyer(side) {
+      const x = side === "left" ? layout.leftX : layout.rightX;
+      const spr = side === "left" ? sprites.buyerL : sprites.buyerR;
+      drawSprite(spr, x, layout.surfaceY + 2, false);
+      const b = state[side];
+      const bx = x - 22, by = layout.surfaceY - 78;
+      ctx.fillStyle = b.flash > 0 ? "#fff4cc" : "#f3e2b8";
+      ctx.strokeStyle = "#6a4a22";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(bx, by, 44, 28, 4);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#1a120c";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("$" + b.price.toFixed(2), x, by + 13);
+      ctx.fillStyle = b.trend >= 0 ? "#1f7a3a" : "#a1261c";
+      ctx.fillText(b.trend >= 0 ? "▲" : "▼", x, by + 24);
+      ctx.strokeStyle = side === "left" ? "#8b2e1f" : "#2f5d3a";
+      ctx.beginPath();
+      b.hist.forEach((p, i) => {
+        const px = bx + 3 + i * (38 / Math.max(1, b.hist.length - 1));
+        const py = by + 26 - ((p - 4) / 14) * 10;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      });
+      ctx.stroke();
+    }
+
+    function drawRig(r) {
+      const pumping = r.oil > 0.2 || state.pockets.some(p => p.connected);
+      drawSprite(sprites.derrick, r.x, layout.surfaceY + 4, false);
+      const ang = pumping ? Math.sin(performance.now() / 180) * 0.28 : 0.08;
+      ctx.save();
+      ctx.translate(r.x, layout.surfaceY - 92);
+      ctx.rotate(ang);
+      ctx.strokeStyle = "#3b2a1a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-16, 0); ctx.lineTo(22, 0);
+      ctx.stroke();
+      ctx.fillStyle = "#e8a317";
+      ctx.beginPath(); ctx.arc(22, 0, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = "#2c343c";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(r.x, layout.surfaceY - 8);
+      ctx.lineTo(r.x, layout.surfaceY + 16);
+      ctx.stroke();
+      ctx.fillStyle = "#1a120c";
+      ctx.fillRect(r.x - 10, layout.surfaceY - 6, 20, 5);
+      ctx.fillStyle = "#e8a317";
+      ctx.fillRect(r.x - 10, layout.surfaceY - 6, 20 * (r.oil / RIG_CAP), 5);
+      if (r.gush > 0) {
+        ctx.fillStyle = "rgba(20,12,8,0.85)";
+        ctx.beginPath();
+        ctx.ellipse(r.x, layout.surfaceY - 18 - Math.sin(performance.now() / 80) * 6, 8, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    function drawTank(t) {
+      drawSprite(sprites.silo, t.x, layout.surfaceY + 2, false);
+      const fill = t.oil / TANK_CAP;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(t.x - 3, layout.surfaceY - 48, 6, 28);
+      ctx.clip();
+      ctx.fillStyle = "#1a120c";
+      ctx.fillRect(t.x - 3, layout.surfaceY - 48 + 28 * (1 - fill), 6, 28 * fill);
+      ctx.restore();
+      ctx.strokeStyle = "#f3e2b8";
+      ctx.strokeRect(t.x - 3, layout.surfaceY - 48, 6, 28);
+    }
+
+    function drawWagon(w) {
+      const y = layout.surfaceY - 1 + Math.sin(w.bob) * 1.3;
+      ctx.save();
+      ctx.translate(w.x, y);
+      ctx.scale(w.dir, 1);
+      if (sprites.wagon) ctx.drawImage(sprites.wagon, -10, -36, 64, 38);
+      ctx.strokeStyle = "#c4a06a";
+      ctx.lineWidth = 1.4;
+      for (const wx of [10, 32]) {
+        ctx.save();
+        ctx.translate(wx, -8);
+        ctx.rotate(w.legs * 0.7);
+        ctx.beginPath();
+        ctx.moveTo(-4, 0); ctx.lineTo(4, 0);
+        ctx.moveTo(0, -4); ctx.lineTo(0, 4);
+        ctx.stroke();
+        ctx.restore();
+      }
+      ctx.strokeStyle = "#6b4423";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-10, -20);
+      ctx.lineTo(-22, -18);
+      ctx.stroke();
+      ctx.save();
+      ctx.translate(-40, 2);
+      if (sprites.horse) ctx.drawImage(sprites.horse, -31, -42, 62, 44);
+      ctx.strokeStyle = "#5a3018";
+      ctx.lineWidth = 2.2;
+      for (let i = 0; i < 4; i++) {
+        const lx = -12 + i * 8;
+        const swing = Math.sin(w.legs + i * 0.9) * 5;
+        ctx.beginPath();
+        ctx.moveTo(lx, -12);
+        ctx.lineTo(lx + swing, 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.restore();
+      if (w.oil > 0) {
+        ctx.fillStyle = "#f6ead7";
+        ctx.font = "10px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(w.oil.toFixed(0) + " bbl", w.x, y - 42);
+      }
+    }
+
+    function drawUnderground() {
+      if (state.strata) ctx.drawImage(state.strata, 0, 0, W, H);
+      for (const rock of state.rocks) {
+        ctx.fillStyle = "#6d675f";
+        ctx.beginPath();
+        ctx.ellipse(rock.x, rock.y, rock.rx, rock.ry, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#8b847a";
+        ctx.beginPath();
+        ctx.ellipse(rock.x - 3, rock.y - 2, rock.rx * 0.45, rock.ry * 0.4, 0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const p of state.pockets) {
+        if (!p.revealed) continue;
+        const scale = 0.35 + 0.65 * (p.oil / p.maxOil);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.scale(scale, scale);
+        for (const b of p.blobs) {
+          const grd = ctx.createRadialGradient(b.dx - 4, b.dy - 3, 2, b.dx, b.dy, b.rx);
+          grd.addColorStop(0, "#5a4310");
+          grd.addColorStop(0.45, "#1a120c");
+          grd.addColorStop(1, "#0b0806");
+          ctx.fillStyle = grd;
+          ctx.beginPath();
+          ctx.ellipse(b.dx, b.dy, b.rx, b.ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = "rgba(232,163,23,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(-p.rx * 0.25, -p.ry * 0.3, p.rx * 0.28, p.ry * 0.18, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.lineCap = "round";
+      for (const pipe of state.pipes) {
+        ctx.strokeStyle = "#2c343c";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(pipe.a.x, pipe.a.y);
+        ctx.lineTo(pipe.b.x, pipe.b.y);
+        ctx.stroke();
+        ctx.strokeStyle = "#c4a06a";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      for (const n of state.nodes) {
+        ctx.fillStyle = n.kind === "rig" ? "#e8a317" : "#d8c09a";
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.kind === "rig" ? 5 : 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (state.pipePreview) {
+        ctx.strokeStyle = "rgba(232,163,23,0.85)";
+        ctx.setLineDash([6, 4]);
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(state.pipePreview.x1, state.pipePreview.y1);
+        ctx.lineTo(state.pipePreview.x2, state.pipePreview.y2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      for (const p of state.particles) {
+        if (p.kind !== "drop" || !p.path.length) continue;
+        const segs = p.path.length - 1;
+        const f = p.t * segs;
+        const i = Math.min(segs - 1, Math.floor(f));
+        const t = f - i;
+        const a = p.path[i], b = p.path[i + 1] || a;
+        ctx.fillStyle = "#1a120c";
+        ctx.beginPath();
+        ctx.arc(lerp(a.x, b.x, t), lerp(a.y, b.y, t), 2.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const s of state.scans) {
+        ctx.strokeStyle = "rgba(243,210,122," + clamp(1 - s.r / 120, 0, 1) + ")";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.stroke();
+        if (sprites.dowser) ctx.drawImage(sprites.dowser, s.x - 14, s.y - 14, 28, 28);
+      }
+    }
+
+    function drawFx() {
+      for (const p of state.particles) {
+        if (p.kind === "drop") continue;
+        ctx.globalAlpha = clamp(p.life * 2, 0, 1);
+        ctx.fillStyle = p.kind === "gush" ? "#1a120c" : "#c4a06a";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.kind === "gush" ? 3.5 : 2.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      for (const p of state.popups) {
+        ctx.globalAlpha = clamp(p.life, 0, 1);
+        ctx.fillStyle = "#f6e27a";
+        ctx.fillText(p.text, p.x, p.y);
+        ctx.globalAlpha = 1;
+      }
+      if (state.gusher) {
+        ctx.fillStyle = "rgba(140,32,22,0.88)";
+        ctx.fillRect(W * 0.18, layout.surfaceY + 18, W * 0.64, 22);
+        ctx.fillStyle = "#fff";
+        ctx.font = "bold 12px sans-serif";
+        ctx.fillText("GUSHER — rig overflow!", W / 2, layout.surfaceY + 33);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      drawSky();
+      drawUnderground();
+      ctx.fillStyle = "#b08958";
+      ctx.fillRect(0, layout.surfaceY - 2, W, 6);
+      drawBuyer("left");
+      drawBuyer("right");
+      state.tanks.forEach(drawTank);
+      state.rigs.forEach(drawRig);
+      state.wagons.forEach(drawWagon);
+      drawFx();
+    }
+
+    function loop(ts) {
+      const dt = Math.min(0.033, (ts - lastTs) / 1000 || 0.016);
+      lastTs = ts;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    function pointerPos(e) {
+      const t = e.touches ? e.touches[0] || e.changedTouches[0] : e;
+      return { x: t.clientX, y: t.clientY };
+    }
+
+    function onSurface(y) { return y >= layout.surfaceY - 36 && y <= layout.surfaceY + 18; }
+    function underground(y) { return y > layout.surfaceY + 8 && y < H - layout.tools; }
+
+    let dragging = false;
+
+    function handleDown(e) {
+      if (e.target !== canvas) return;
+      e.preventDefault();
+      unlockAudio();
+      if (!state.started || state.paused) return;
+      const p = pointerPos(e);
+      dragging = true;
+      if (state.tool === "scan" && underground(p.y)) {
+        state.scans.push({ x: p.x, y: p.y, r: 8 });
+        sfx("scan");
+      } else if (state.tool === "rig" && onSurface(p.y)) tryPlaceRig(p.x);
+      else if (state.tool === "tank" && onSurface(p.y)) tryPlaceTank(p.x);
+      else if (state.tool === "wagon") tryBuyWagon();
+      else if (state.tool === "pipe") {
+        const n = nearestNode(p.x, p.y, 24);
+        if (n) {
+          state.pipeStart = n;
+          state.pipePreview = { x1: n.x, y1: n.y, x2: p.x, y2: p.y };
+        } else if (state.selectedNode) {
+          commitPipe(state.selectedNode.x, state.selectedNode.y, p.x, p.y);
+          state.selectedNode = null;
+        } else toast("Start from a drillhead or pipe joint");
+      }
+    }
+
+    function handleMove(e) {
+      if (!dragging || state.tool !== "pipe" || !state.pipeStart) return;
+      e.preventDefault();
+      const p = pointerPos(e);
+      state.pipePreview = { x1: state.pipeStart.x, y1: state.pipeStart.y, x2: p.x, y2: Math.max(p.y, layout.surfaceY + 10) };
+    }
+
+    function handleUp(e) {
+      if (!dragging) return;
+      dragging = false;
+      if (state.tool === "pipe" && state.pipeStart && state.pipePreview) {
+        const dx = state.pipePreview.x2 - state.pipeStart.x;
+        const dy = state.pipePreview.y2 - state.pipeStart.y;
+        if (Math.hypot(dx, dy) > 16) commitPipe(state.pipeStart.x, state.pipeStart.y, state.pipePreview.x2, state.pipePreview.y2);
+        else state.selectedNode = state.pipeStart;
+      }
+      state.pipeStart = null;
+      state.pipePreview = null;
+    }
+
+    canvas.addEventListener("pointerdown", handleDown);
+    canvas.addEventListener("pointermove", handleMove);
+    window.addEventListener("pointerup", handleUp);
+    canvas.addEventListener("touchstart", e => e.preventDefault(), { passive: false });
+    document.addEventListener("touchmove", e => { if (e.target === canvas || e.target === document.body) e.preventDefault(); }, { passive: false });
+    document.addEventListener("gesturestart", e => e.preventDefault());
+    document.addEventListener("dblclick", e => e.preventDefault());
+    document.addEventListener("contextmenu", e => e.preventDefault());
+
+    document.getElementById("mute").onclick = () => { unlockAudio(); audio.muted = !audio.muted; syncHud(); };
+    document.getElementById("home").onclick = () => { location.href = "../index.html"; };
+    document.querySelectorAll(".tool").forEach(btn => {
+      btn.onclick = () => {
+        unlockAudio();
+        state.tool = btn.dataset.tool;
+        document.querySelectorAll(".tool").forEach(b => b.classList.toggle("active", b === btn));
+        if (state.tool === "wagon" && state.started && !state.paused) tryBuyWagon();
+      };
+    });
+    document.querySelectorAll(".mode").forEach(btn => {
+      btn.onclick = () => {
+        state.sellMode = btn.dataset.mode;
+        document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b === btn));
+      };
+    });
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("orientationchange", resize);
+
+    window.OilRush = {
+      getState() {
+        return {
+          started: state.started, ended: state.ended, cash: state.cash,
+          soldBarrels: state.soldBarrels, pumpedBarrels: state.pumpedBarrels,
+          rigs: state.rigs.map(r => ({ x: r.x, oil: r.oil })),
+          tanks: state.tanks.map(t => ({ x: t.x, oil: t.oil })),
+          wagons: state.wagons.map(w => ({ x: w.x, oil: w.oil })),
+          pipes: state.pipes.length,
+          pockets: state.pockets.map(p => ({ x: p.x, y: p.y, rx: p.rx, ry: p.ry, oil: p.oil, revealed: p.revealed, connected: p.connected })),
+          prices: { left: state.left.price, right: state.right.price },
+          month: state.month, surfaceY: layout.surfaceY, tool: state.tool,
+          sellMode: state.sellMode, W, H
+        };
+      },
+      start() { beginLevel(false); },
+      setTool(tool) {
+        state.tool = tool;
+        document.querySelectorAll(".tool").forEach(b => b.classList.toggle("active", b.dataset.tool === tool));
+      },
+      setMode(mode) {
+        state.sellMode = mode;
+        document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+      }
+    };
+
+    function paintAttract() {
+      state.seed = 7;
+      resetWorld();
+      generateLevel(state.seed);
+      paintStrata();
+      state.pockets.forEach((p, i) => { if (i < 3) p.revealed = true; });
+    }
+
+    resize();
+    paintAttract();
+    syncHud();
+    showIntro();
+    loadSprites().then(() => requestAnimationFrame(loop)).catch(() => requestAnimationFrame(loop));
+  })();
+  </script>
+</body>
+</html>
