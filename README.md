@@ -2,9 +2,9 @@
 
 Mobile-first HTML5 canvas games for iOS Safari. Each title is a single self-contained HTML file with no build step, ready to add to the home screen.
 
-**Live site:** [https://adamdecaf.github.io/web-games/](https://adamdecaf.github.io/web-games/)
+**Live site:** [https://ashannon.us/web-games/](https://ashannon.us/web-games/)
 
-GitHub Pages publishes the `docs/` folder.
+GitHub Pages publishes the `docs/` folder. The same site is also available at [https://adamdecaf.github.io/web-games/](https://adamdecaf.github.io/web-games/).
 
 ## Games
 
@@ -26,4 +26,4 @@ Then open `http://localhost:8080/` in a browser. Portrait phone viewports work b
 
 ## GitHub Pages
 
-The live site is served from the `docs/` folder at [https://adamdecaf.github.io/web-games/](https://adamdecaf.github.io/web-games/). Add new games as self-contained HTML files in `docs/games/` and link them from `docs/index.html`.
+The live site is served from the `docs/` folder at [https://ashannon.us/web-games/](https://ashannon.us/web-games/) and [https://adamdecaf.github.io/web-games/](https://adamdecaf.github.io/web-games/). Add new games as self-contained HTML files in `docs/games/` and link them from `docs/index.html`.
