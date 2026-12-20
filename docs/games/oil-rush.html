@@ -98,15 +98,34 @@
       min-height: 40px;
       font-size: 16px;
     }
+    #prices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      pointer-events: none;
+    }
+    .price {
+      min-height: 38px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .price .k { font-size: 10px; }
+    .price .v { font-size: 15px; }
+    .price.left { border-color: rgba(196, 92, 38, 0.55); }
+    .price.right { border-color: rgba(72, 140, 92, 0.55); }
+    .price.up .v { color: #9be7a8; }
+    .price.down .v { color: #f0a090; }
     #modes {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(3, 1fr);
       gap: 6px;
       pointer-events: auto;
     }
     .mode {
       min-height: 36px;
-      font-size: 11px;
+      font-size: 12px;
       padding: 4px 2px;
     }
     .mode.active, .tool.active {
@@ -184,7 +203,7 @@
     .overlay-btn.secondary { background: rgba(28,19,13,0.9); color: var(--ink); }
     #toast {
       position: fixed;
-      top: calc(118px + var(--safe-top));
+      top: calc(162px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%);
       z-index: 4;
@@ -200,7 +219,7 @@
     #version {
       position: fixed;
       right: calc(8px + var(--safe-right));
-      bottom: calc(76px + var(--safe-bottom));
+      bottom: calc(122px + var(--safe-bottom));
       z-index: 3;
       font-size: 10px;
       letter-spacing: 0.08em;
@@ -226,11 +245,14 @@
       <div class="pill"><span class="k">Season</span><span class="v" id="month">Jan</span></div>
       <button id="mute" type="button" aria-label="Mute">♪</button>
     </div>
+    <div class="hud-row" id="prices">
+      <div class="pill price left" id="priceLeftPill"><span class="k">Left buyer</span><span class="v" id="priceLeft">$0.00</span></div>
+      <div class="pill price right" id="priceRightPill"><span class="k">Right buyer</span><span class="v" id="priceRight">$0.00</span></div>
+    </div>
     <div id="modes">
-      <button class="mode active" data-mode="auto" type="button">Auto best</button>
-      <button class="mode" data-mode="left" type="button">Left buyer</button>
-      <button class="mode" data-mode="right" type="button">Right buyer</button>
-      <button class="mode" data-mode="hold" type="button">Hold / silos</button>
+      <button class="mode active" data-mode="left" type="button">Left</button>
+      <button class="mode" data-mode="right" type="button">Right</button>
+      <button class="mode" data-mode="hold" type="button">Hold</button>
     </div>
   </div>
   <div id="hint">Tap Start, then scan underground for oil.</div>
@@ -242,7 +264,7 @@
     <button class="tool" data-tool="wagon" type="button">Wagon<small>$85</small></button>
   </div>
   <div id="toast"></div>
-  <div id="version">v3</div>
+  <div id="version">v4</div>
   <div id="overlay" class="show">
     <div class="sheet" id="sheet"></div>
   </div>
@@ -276,16 +298,20 @@
     let audio = { ctx: null, muted: false, unlocked: false };
     let toastTimer = 0;
 
+    const WORLD_WIDTH_MULT = 2.05;
+    const PAN_EDGE = 44;
+    const PAN_TAP_SLOP = 12;
     const layout = {
-      hud: 118, tools: 78, surfaceY: 250, groundTop: 236,
-      leftX: 36, rightX: 354, minX: 78, maxX: 312
+      hud: 156, tools: 78, surfaceY: 250, groundTop: 236,
+      worldW: 800, leftX: 42, rightX: 758, minX: 96, maxX: 704
     };
+    const camera = { x: 0, vx: 0 };
 
     const state = {
       started: false, ended: false, paused: true,
       seed: 1, level: 1, cash: START_CASH, startCash: START_CASH,
       soldBarrels: 0, pumpedBarrels: 0, peakPrice: 0, revenue: 0,
-      seasonTime: 0, month: 1, tool: "scan", sellMode: "auto",
+      seasonTime: 0, month: 1, tool: "scan", sellMode: "left",
       pockets: [], rocks: [], rigs: [], tanks: [], pipes: [], wagons: [],
       nodes: [], scans: [], particles: [], popups: [], clouds: [],
       left: { price: 8.4, hist: [8.4], trend: 0, flash: 0 },
@@ -294,7 +320,7 @@
       strata: null, hint: "", gusher: false
     };
 
-    const BUILD_VERSION = "v3";
+    const BUILD_VERSION = "v4";
     const RIG_GRAB_R = 36;
     const NODE_GRAB_R = 34;
     const NODE_PRIORITY_R = 16;
@@ -428,15 +454,35 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top")) || 0;
       const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom")) || 0;
-      layout.hud = 112 + Math.max(safeTop, 0);
+      layout.hud = 154 + Math.max(safeTop, 0);
       layout.tools = 74 + Math.max(safeBottom, 0);
-      layout.surfaceY = Math.round(layout.hud + (H - layout.hud - layout.tools) * 0.27);
+      layout.surfaceY = Math.round(layout.hud + (H - layout.hud - layout.tools) * 0.22);
       layout.groundTop = layout.surfaceY - 16;
-      layout.leftX = 38;
-      layout.rightX = W - 38;
-      layout.minX = 86;
-      layout.maxX = W - 86;
+      layout.worldW = Math.max(W + 80, Math.round(W * WORLD_WIDTH_MULT));
+      layout.leftX = 44;
+      layout.rightX = layout.worldW - 44;
+      layout.minX = 98;
+      layout.maxX = layout.worldW - 98;
+      clampCamera();
       if (state.started) paintStrata();
+    }
+
+    function maxCameraX() {
+      return Math.max(0, layout.worldW - W);
+    }
+
+    function clampCamera() {
+      camera.x = clamp(camera.x, 0, maxCameraX());
+    }
+
+    function centerCamera() {
+      camera.x = maxCameraX() * 0.5;
+      camera.vx = 0;
+      clampCamera();
+    }
+
+    function screenToWorld(sx, sy) {
+      return { x: sx + camera.x, y: sy, sx, sy };
     }
 
     function toast(msg) {
@@ -480,8 +526,8 @@
       overlay.classList.add("show");
       sheet.innerHTML = `
         <h1>Oil Rush</h1>
-        <p>Scan the frontier soil, raise derricks, lay pipe into hidden crude, and sell to the higher-paying buyer before the season ends.</p>
-        <p>Scan underground, place a rig, drag pipe from the brass collar under the derrick into a pocket, then buy a wagon to haul oil to market.</p>
+        <p>Scan the wider frontier, raise derricks, lay pipe into hidden crude, and sell to the Left or Right buyer before the season ends.</p>
+        <p>Drag the sky to pan the field. Scan underground, place a rig, drag pipe from the brass collar into a pocket, then buy a wagon. Tap Left, Right, or Hold to choose where crude goes.</p>
         <div class="overlay-actions">
           <button class="overlay-btn" id="startBtn" type="button">Start Drilling</button>
         </div>
@@ -521,6 +567,7 @@
       resetWorld();
       generateLevel(state.seed);
       paintStrata();
+      centerCamera();
       syncHud();
     }
 
@@ -534,7 +581,7 @@
       state.seasonTime = 0;
       state.month = 1;
       state.tool = "scan";
-      state.sellMode = "auto";
+      state.sellMode = "left";
       state.pockets = [];
       state.rocks = [];
       state.rigs = [];
@@ -553,11 +600,12 @@
       state.right = { price: 9.0, hist: [9.0], trend: 0, flash: 0 };
       state.clouds = [
         { x: 20, y: layout.hud + 18, s: 1, v: 12 },
-        { x: W * 0.45, y: layout.hud + 36, s: 0.8, v: 8 },
-        { x: W * 0.75, y: layout.hud + 12, s: 1.15, v: 10 }
+        { x: layout.worldW * 0.28, y: layout.hud + 36, s: 0.8, v: 8 },
+        { x: layout.worldW * 0.52, y: layout.hud + 12, s: 1.15, v: 10 },
+        { x: layout.worldW * 0.78, y: layout.hud + 28, s: 0.92, v: 9 }
       ];
       document.querySelectorAll(".tool").forEach(b => b.classList.toggle("active", b.dataset.tool === "scan"));
-      document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === "auto"));
+      document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === "left"));
     }
 
     function pocketPad(p) {
@@ -605,13 +653,14 @@
       const ugTop = layout.surfaceY + 10;
       const ugBot = H - layout.tools - 8;
       const ugH = ugBot - ugTop;
-      const pocketCount = 5 + Math.floor(rng() * 3);
+      const span = layout.worldW / Math.max(W, 1);
+      const pocketCount = 8 + Math.floor(rng() * 4) + Math.floor((span - 1) * 2);
       for (let i = 0; i < pocketCount; i++) {
         let placed = null;
-        for (let attempt = 0; attempt < 80; attempt++) {
+        for (let attempt = 0; attempt < 120; attempt++) {
           const rx = 16 + rng() * 16;
           const ry = 12 + rng() * 12;
-          const x = 36 + rng() * (W - 72);
+          const x = 52 + rng() * (layout.worldW - 104);
           const y = ugTop + 36 + rng() * Math.max(40, ugH - 72);
           const oil = 28 + rng() * 70 + (y - ugTop) * 0.08;
           const pocket = {
@@ -625,12 +674,12 @@
         }
         if (placed) state.pockets.push(placed);
       }
-      const rockCount = 3 + Math.floor(rng() * 3);
+      const rockCount = 6 + Math.floor(rng() * 4) + Math.floor((span - 1) * 2);
       for (let i = 0; i < rockCount; i++) {
         let placed = null;
-        for (let attempt = 0; attempt < 90; attempt++) {
+        for (let attempt = 0; attempt < 130; attempt++) {
           const rock = {
-            x: 28 + rng() * (W - 56),
+            x: 36 + rng() * (layout.worldW - 72),
             y: ugTop + 28 + rng() * Math.max(36, ugH - 56),
             rx: 11 + rng() * 13,
             ry: 8 + rng() * 10,
@@ -644,7 +693,8 @@
 
     function paintStrata() {
       const c = document.createElement("canvas");
-      c.width = Math.floor(W * dpr);
+      const worldW = layout.worldW;
+      c.width = Math.floor(worldW * dpr);
       c.height = Math.floor(H * dpr);
       const g = c.getContext("2d");
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -658,14 +708,15 @@
         { y0: top + h * 0.70, y1: bot + 4, c1: "#3d474c", c2: "#2b3337" }
       ];
       const rng = mulberry32(state.seed ^ 99);
+      const speckles = Math.round(90 * (worldW / Math.max(W, 1)));
       for (const L of layers) {
         const grd = g.createLinearGradient(0, L.y0, 0, L.y1);
         grd.addColorStop(0, L.c1); grd.addColorStop(1, L.c2);
         g.fillStyle = grd;
-        g.fillRect(0, L.y0, W, L.y1 - L.y0);
-        for (let i = 0; i < 90; i++) {
+        g.fillRect(0, L.y0, worldW, L.y1 - L.y0);
+        for (let i = 0; i < speckles; i++) {
           g.fillStyle = rng() > 0.5 ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.08)";
-          g.fillRect(rng() * W, L.y0 + rng() * (L.y1 - L.y0), 2 + rng() * 8, 1 + rng() * 3);
+          g.fillRect(rng() * worldW, L.y0 + rng() * (L.y1 - L.y0), 2 + rng() * 8, 1 + rng() * 3);
         }
       }
       state.strata = c;
@@ -858,7 +909,7 @@
       if (state.cash < WAGON_COST) { toast("Not enough cash for a wagon"); sfx("deny"); return; }
       state.cash -= WAGON_COST;
       state.wagons.push({
-        x: W * 0.5, dir: 1, oil: 0, state: "seek", target: null,
+        x: camera.x + W * 0.5, dir: 1, oil: 0, state: "seek", target: null,
         bob: 0, legs: 0, wait: 0
       });
       sfx("place");
@@ -986,9 +1037,7 @@
     function tankSpace() { return state.tanks.reduce((s, t) => s + (TANK_CAP - t.oil), 0); }
 
     function chooseBuyer() {
-      if (state.sellMode === "left") return "left";
-      if (state.sellMode === "right") return "right";
-      return state.left.price >= state.right.price ? "left" : "right";
+      return state.sellMode === "right" ? "right" : "left";
     }
 
     function buyerX(side) { return side === "left" ? layout.leftX + 8 : layout.rightX - 8; }
@@ -1099,7 +1148,7 @@
           w.x += Math.sign(dx) * 62 * dt;
           if (Math.random() < 0.2) state.particles.push({ kind: "dust", x: w.x - w.dir * 16, y: layout.surfaceY - 2, vx: -w.dir * 12, vy: -10, life: 0.45 });
         }
-        w.x = clamp(w.x, 24, W - 24);
+        w.x = clamp(w.x, 24, layout.worldW - 24);
       }
     }
 
@@ -1128,8 +1177,9 @@
       }
       for (const c of state.clouds) {
         c.x += c.v * dt;
-        if (c.x > W + 50) c.x = -60;
+        if (c.x > layout.worldW + 50) c.x = -60;
       }
+      updateCamera(dt);
       if (!state.started || state.paused || state.ended) return;
       state.seasonTime += dt;
       const month = Math.min(12, Math.floor(state.seasonTime / MONTH_LEN) + 1);
@@ -1147,12 +1197,12 @@
 
     function updateHint() {
       let h = "Scan underground, then place a rig and lay pipe into a pocket.";
-      if (!state.rigs.length && !state.pockets.some(p => p.revealed)) h = "Select Scan and tap underground to find oil.";
+      if (!state.rigs.length && !state.pockets.some(p => p.revealed)) h = "Scan underground for oil. Drag the sky to pan the wider field.";
       else if (!state.rigs.length) h = "Oil located. Select Rig and tap the surface above a pocket.";
       else if (!state.pockets.some(p => p.connected)) h = "Drag from the brass collar under a rig down into a pocket.";
-      else if (!state.wagons.length) h = "Buy a wagon so horses can haul crude to the buyers.";
+      else if (!state.wagons.length) h = "Buy a wagon so horses can haul crude to the Left or Right buyer.";
       else if (state.sellMode === "hold" && !state.tanks.length) h = "Hold mode needs a silo. Build one on the surface.";
-      else h = "Watch left and right prices. Switch sell mode or hold oil in silos.";
+      else h = "Watch Left and Right prices. Tap Left, Right, or Hold — wagons follow your choice.";
       if (state.gusher) h = "GusHER! A rig is overflowing — buy a wagon or silo.";
       hintEl.textContent = h.replace("GusHER", "Gusher");
     }
@@ -1162,6 +1212,16 @@
       document.getElementById("stored").textContent = storedOil().toFixed(0) + " bbl";
       document.getElementById("month").textContent = MONTHS[state.month - 1] + " · L" + state.level;
       document.getElementById("mute").textContent = audio.muted ? "∅" : "♪";
+      const leftEl = document.getElementById("priceLeft");
+      const rightEl = document.getElementById("priceRight");
+      const leftPill = document.getElementById("priceLeftPill");
+      const rightPill = document.getElementById("priceRightPill");
+      leftEl.textContent = "$" + state.left.price.toFixed(2) + (state.left.trend >= 0 ? " ▲" : " ▼");
+      rightEl.textContent = "$" + state.right.price.toFixed(2) + (state.right.trend >= 0 ? " ▲" : " ▼");
+      leftPill.classList.toggle("up", state.left.trend >= 0);
+      leftPill.classList.toggle("down", state.left.trend < 0);
+      rightPill.classList.toggle("up", state.right.trend >= 0);
+      rightPill.classList.toggle("down", state.right.trend < 0);
     }
 
     function drawSprite(spr, x, y, flip) {
@@ -1174,15 +1234,16 @@
     }
 
     function drawSky() {
+      const worldW = layout.worldW;
       const g = ctx.createLinearGradient(0, 0, 0, layout.surfaceY);
       g.addColorStop(0, "#f3c27a");
       g.addColorStop(0.45, "#e08945");
       g.addColorStop(1, "#c45c26");
       ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, layout.surfaceY + 8);
+      ctx.fillRect(0, 0, worldW, layout.surfaceY + 8);
       ctx.fillStyle = "#f6d27a";
       ctx.beginPath();
-      ctx.arc(W * 0.78, layout.hud + 28, 22, 0, Math.PI * 2);
+      ctx.arc(worldW * 0.78, layout.hud + 28, 22, 0, Math.PI * 2);
       ctx.fill();
       for (const c of state.clouds) {
         ctx.save();
@@ -1194,13 +1255,14 @@
       ctx.fillStyle = "#8a5a32";
       ctx.beginPath();
       ctx.moveTo(0, layout.surfaceY - 18);
-      ctx.quadraticCurveTo(W * 0.25, layout.surfaceY - 42, W * 0.5, layout.surfaceY - 20);
-      ctx.quadraticCurveTo(W * 0.75, layout.surfaceY - 8, W, layout.surfaceY - 24);
-      ctx.lineTo(W, layout.surfaceY + 4);
+      ctx.quadraticCurveTo(worldW * 0.18, layout.surfaceY - 42, worldW * 0.38, layout.surfaceY - 20);
+      ctx.quadraticCurveTo(worldW * 0.58, layout.surfaceY - 8, worldW * 0.78, layout.surfaceY - 28);
+      ctx.quadraticCurveTo(worldW * 0.9, layout.surfaceY - 40, worldW, layout.surfaceY - 22);
+      ctx.lineTo(worldW, layout.surfaceY + 4);
       ctx.lineTo(0, layout.surfaceY + 4);
       ctx.fill();
       ctx.fillStyle = "#c4a06a";
-      ctx.fillRect(0, layout.surfaceY - 8, W, 12);
+      ctx.fillRect(0, layout.surfaceY - 8, worldW, 12);
     }
 
     function drawBuyer(side) {
@@ -1357,7 +1419,7 @@
     }
 
     function drawUnderground() {
-      if (state.strata) ctx.drawImage(state.strata, 0, 0, W, H);
+      if (state.strata) ctx.drawImage(state.strata, 0, 0, layout.worldW, H);
       for (const rock of state.rocks) {
         const rot = rock.rot || ROCK_ROT;
         ctx.fillStyle = "#6d675f";
@@ -1423,7 +1485,7 @@
         const plen = plan.len || dist(state.pipePreview.x1, state.pipePreview.y1, state.pipePreview.x2, state.pipePreview.y2);
         if (plen >= 14) {
           const cost = plan.cost || Math.ceil(plen * PIPE_RATE);
-          const lx = clamp(plan.x2 + 12, 28, W - 28);
+          const lx = clamp(plan.x2 + 12, 28, layout.worldW - 28);
           const ly = clamp(plan.y2 - 12, layout.surfaceY + 22, H - layout.tools - 12);
           ctx.fillStyle = "rgba(20,14,10,0.82)";
           ctx.beginPath();
@@ -1475,27 +1537,42 @@
         ctx.fillText(p.text, p.x, p.y);
         ctx.globalAlpha = 1;
       }
-      if (state.gusher) {
-        ctx.fillStyle = "rgba(140,32,22,0.88)";
-        ctx.fillRect(W * 0.18, layout.surfaceY + 18, W * 0.64, 22);
-        ctx.fillStyle = "#fff";
-        ctx.font = "bold 12px sans-serif";
-        ctx.fillText("GUSHER — rig overflow!", W / 2, layout.surfaceY + 33);
-      }
+    }
+
+    function drawGusherBanner() {
+      if (!state.gusher) return;
+      ctx.fillStyle = "rgba(140,32,22,0.88)";
+      ctx.fillRect(W * 0.18, layout.surfaceY + 18, W * 0.64, 22);
+      ctx.fillStyle = "#fff";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("GUSHER — rig overflow!", W / 2, layout.surfaceY + 33);
+    }
+
+    function drawPanHints() {
+      if (maxCameraX() <= 1) return;
+      ctx.fillStyle = "rgba(20,14,10,0.28)";
+      if (camera.x > 8) ctx.fillRect(0, layout.surfaceY - 28, 10, 56);
+      if (camera.x < maxCameraX() - 8) ctx.fillRect(W - 10, layout.surfaceY - 28, 10, 56);
     }
 
     function draw() {
       ctx.clearRect(0, 0, W, H);
+      ctx.save();
+      ctx.translate(-camera.x, 0);
       drawSky();
       drawUnderground();
       ctx.fillStyle = "#b08958";
-      ctx.fillRect(0, layout.surfaceY - 2, W, 6);
+      ctx.fillRect(0, layout.surfaceY - 2, layout.worldW, 6);
       drawBuyer("left");
       drawBuyer("right");
       state.tanks.forEach(drawTank);
       state.rigs.forEach(drawRig);
       state.wagons.forEach(drawWagon);
       drawFx();
+      ctx.restore();
+      drawGusherBanner();
+      drawPanHints();
     }
 
     function loop(ts) {
@@ -1508,17 +1585,76 @@
 
     function pointerPos(e) {
       const t = e.touches ? e.touches[0] || e.changedTouches[0] : e;
-      return { x: t.clientX, y: t.clientY };
+      return screenToWorld(t.clientX, t.clientY);
     }
 
     function onSurface(y) { return y >= layout.surfaceY - 36 && y <= layout.surfaceY + 18; }
     function underground(y) { return y > layout.surfaceY + 8 && y < H - layout.tools; }
+    function skyPanZone(y) { return y < layout.surfaceY - 36; }
+    function screenDist(a, b) { return dist(a.sx, a.sy, b.sx, b.sy); }
 
     let dragging = false;
     let activePointer = null;
     let downPos = null;
+    let lastPointer = null;
     let pendingScan = null;
     let pendingGrab = null;
+    let pendingPlace = null;
+    let pendingPan = false;
+    let pendingPipeToast = false;
+    let panning = false;
+    let panLastSx = 0;
+    let panLastTs = 0;
+
+    function beginPan(p) {
+      panning = true;
+      pendingPan = false;
+      pendingPlace = null;
+      pendingScan = null;
+      pendingGrab = null;
+      pendingPipeToast = false;
+      camera.vx = 0;
+      panLastSx = p.sx;
+      panLastTs = performance.now();
+    }
+
+    function applyPan(p) {
+      const now = performance.now();
+      const dx = panLastSx - p.sx;
+      const dt = Math.max(0.008, (now - panLastTs) / 1000);
+      camera.x += dx;
+      camera.vx = dx / dt;
+      panLastSx = p.sx;
+      panLastTs = now;
+      clampCamera();
+    }
+
+    function updateCamera(dt) {
+      if (dragging && state.pipeStart && lastPointer) {
+        const sx = lastPointer.sx;
+        let pan = 0;
+        if (sx < PAN_EDGE) pan = -(PAN_EDGE - sx) * 8.2;
+        else if (sx > W - PAN_EDGE) pan = (sx - (W - PAN_EDGE)) * 8.2;
+        if (pan) {
+          camera.x += pan * dt;
+          clampCamera();
+          lastPointer = screenToWorld(lastPointer.sx, lastPointer.sy);
+          state.pipePreview = {
+            x1: state.pipeStart.x, y1: state.pipeStart.y,
+            x2: lastPointer.x, y2: Math.max(lastPointer.y, layout.surfaceY + 10)
+          };
+        }
+      }
+      if (!panning && Math.abs(camera.vx) > 14) {
+        camera.x += camera.vx * dt;
+        camera.vx *= Math.pow(0.0024, dt);
+        if (camera.x <= 0 || camera.x >= maxCameraX()) camera.vx = 0;
+        clampCamera();
+      } else if (!panning && !dragging) {
+        camera.vx *= Math.pow(0.0008, dt);
+        if (Math.abs(camera.vx) < 14) camera.vx = 0;
+      }
+    }
 
     function startPipeFromGrab(grab, p) {
       const node = nodeFromGrab(grab);
@@ -1572,10 +1708,21 @@
       dragging = true;
       activePointer = e.pointerId != null ? e.pointerId : 1;
       downPos = p;
+      lastPointer = p;
       pendingScan = null;
       pendingGrab = null;
+      pendingPlace = null;
+      pendingPan = false;
+      pendingPipeToast = false;
+      panning = false;
+      camera.vx = 0;
       if (e.pointerId != null) {
         try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+
+      if (skyPanZone(p.y)) {
+        beginPan(p);
+        return;
       }
 
       const scanning = state.tool === "scan";
@@ -1589,7 +1736,10 @@
         else if (state.selectedNode) {
           commitPipe(state.selectedNode.x, state.selectedNode.y, p.x, p.y, state.selectedNode);
           state.selectedNode = null;
-        } else toast("Start from a drillhead, joint, pocket, or pipe");
+        } else {
+          pendingPan = true;
+          pendingPipeToast = true;
+        }
         return;
       }
 
@@ -1600,18 +1750,25 @@
       }
 
       if (scanning && underground(p.y)) {
-        if (grab) pendingScan = { x: p.x, y: p.y, grab };
-        else doScan(p.x, p.y);
+        pendingScan = { x: p.x, y: p.y, grab: grab || null };
         return;
       }
 
       if (state.tool === "rig" && onSurface(p.y)) {
         const node = tryPlaceRig(p.x);
         if (node) beginPipe(node, p);
+        else pendingPan = true;
         return;
       }
-      if (state.tool === "tank" && onSurface(p.y)) tryPlaceTank(p.x);
-      else if (state.tool === "wagon") tryBuyWagon();
+      if (state.tool === "tank" && onSurface(p.y)) {
+        pendingPlace = { kind: "tank", x: p.x };
+        return;
+      }
+      if (state.tool === "wagon") {
+        pendingPlace = { kind: "wagon" };
+        return;
+      }
+      pendingPan = true;
     }
 
     function handleMove(e) {
@@ -1619,35 +1776,62 @@
       if (activePointer != null && e.pointerId != null && e.pointerId !== activePointer) return;
       e.preventDefault();
       const p = pointerPos(e);
-      if (pendingScan && downPos && dist(downPos.x, downPos.y, p.x, p.y) > 12) {
-        startPipeFromGrab(pendingScan.grab, p);
-        pendingScan = null;
+      lastPointer = p;
+      if (panning) {
+        applyPan(p);
+        return;
       }
-      if (pendingGrab && downPos && dist(downPos.x, downPos.y, p.x, p.y) > 12) {
+      if (pendingScan && downPos && screenDist(downPos, p) > PAN_TAP_SLOP) {
+        if (pendingScan.grab) startPipeFromGrab(pendingScan.grab, p);
+        else beginPan(p);
+        pendingScan = null;
+        if (panning) { applyPan(p); return; }
+      }
+      if (pendingGrab && downPos && screenDist(downPos, p) > PAN_TAP_SLOP) {
         startPipeFromGrab(pendingGrab, p);
         pendingGrab = null;
       }
+      if ((pendingPlace || pendingPan) && downPos && screenDist(downPos, p) > PAN_TAP_SLOP) {
+        beginPan(p);
+        applyPan(p);
+        return;
+      }
       if (!state.pipeStart) return;
-      state.pipePreview = { x1: state.pipeStart.x, y1: state.pipeStart.y, x2: p.x, y2: Math.max(p.y, layout.surfaceY + 10) };
+      const world = screenToWorld(p.sx, p.sy);
+      lastPointer = world;
+      state.pipePreview = { x1: state.pipeStart.x, y1: state.pipeStart.y, x2: world.x, y2: Math.max(world.y, layout.surfaceY + 10) };
     }
 
     function handleUp(e) {
       if (!dragging) return;
       if (e && e.isPrimary === false) return;
-      const p = e ? pointerPos(e) : null;
+      const p = e ? pointerPos(e) : lastPointer;
       dragging = false;
-      if (pendingScan) {
+      if (panning) {
+        panning = false;
+      } else if (pendingScan) {
         doScan(pendingScan.x, pendingScan.y);
         pendingScan = null;
+      } else if (pendingPlace) {
+        if (pendingPlace.kind === "tank") tryPlaceTank(pendingPlace.x);
+        else if (pendingPlace.kind === "wagon") tryBuyWagon();
+        pendingPlace = null;
+      } else if (pendingPipeToast) {
+        toast("Start from a drillhead, joint, pocket, or pipe");
+        pendingPipeToast = false;
       } else {
         finishPipeGesture(p);
       }
       pendingGrab = null;
+      pendingPan = false;
+      pendingPlace = null;
+      pendingPipeToast = false;
       if (activePointer != null) {
         try { canvas.releasePointerCapture(activePointer); } catch (_) {}
       }
       activePointer = null;
       downPos = null;
+      lastPointer = null;
       state.pipeStart = null;
       state.pipePreview = null;
     }
@@ -1733,6 +1917,7 @@
       btn.onclick = () => {
         state.sellMode = btn.dataset.mode;
         document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b === btn));
+        syncHud();
       };
     });
 
@@ -1756,16 +1941,20 @@
           prices: { left: state.left.price, right: state.right.price },
           month: state.month, surfaceY: layout.surfaceY, tool: state.tool,
           sellMode: state.sellMode, W, H, toolsTop: H - layout.tools,
+          worldW: layout.worldW, cameraX: camera.x,
+          minX: layout.minX, maxX: layout.maxX, leftX: layout.leftX, rightX: layout.rightX,
           seed: state.seed, version: BUILD_VERSION, cashLeft: state.cash
         };
       },
       start() { beginLevel(false); },
       startSeed(seed) { state.seed = seed; beginLevel(true); },
+      panTo(x) { camera.x = x; camera.vx = 0; clampCamera(); },
       setTool(tool) {
         state.tool = tool;
         document.querySelectorAll(".tool").forEach(b => b.classList.toggle("active", b.dataset.tool === tool));
       },
       setMode(mode) {
+        if (mode !== "left" && mode !== "right" && mode !== "hold") mode = "left";
         state.sellMode = mode;
         document.querySelectorAll(".mode").forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
       }
@@ -1776,6 +1965,7 @@
       resetWorld();
       generateLevel(state.seed);
       paintStrata();
+      centerCamera();
       state.pockets.forEach((p, i) => { if (i < 3) p.revealed = true; });
     }
 
