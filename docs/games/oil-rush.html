@@ -174,25 +174,33 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: calc(20px + var(--safe-top)) 18px calc(20px + var(--safe-bottom));
+      padding: calc(16px + var(--safe-top)) 14px calc(16px + var(--safe-bottom));
       background: rgba(10, 7, 5, 0.62);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
     }
     #overlay.show { display: flex; }
     .sheet {
       width: min(420px, 100%);
+      max-height: calc(100dvh - 28px - var(--safe-top) - var(--safe-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
       background: linear-gradient(180deg, #3a2718, #22160f);
       border: 1px solid rgba(232, 163, 23, 0.4);
       border-radius: 22px;
-      padding: 20px 18px 16px;
+      padding: 18px 16px 14px;
       box-shadow: 0 18px 40px rgba(0,0,0,0.4);
+      touch-action: pan-y;
     }
-    .sheet h1 { margin: 0 0 8px; font-size: 30px; }
-    .sheet p { margin: 0 0 12px; color: var(--muted); line-height: 1.4; }
+    .sheet h1 { margin: 0 0 8px; font-size: 28px; }
+    .sheet p { margin: 0 0 10px; color: var(--muted); line-height: 1.4; font-size: 14px; }
     .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 16px; }
     .stats div { background: rgba(0,0,0,0.22); border-radius: 12px; padding: 8px 10px; }
     .stats span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
     .stats b { font-size: 18px; }
     .overlay-actions { display: flex; gap: 8px; }
+    .overlay-actions.stack { flex-direction: column; }
     .overlay-btn {
       flex: 1;
       min-height: 48px;
@@ -201,9 +209,206 @@
       color: #1a120c;
     }
     .overlay-btn.secondary { background: rgba(28,19,13,0.9); color: var(--ink); }
+    .overlay-btn.ghost {
+      background: transparent;
+      color: var(--muted);
+      border-color: rgba(232, 163, 23, 0.22);
+      font-size: 13px;
+      min-height: 40px;
+      font-weight: 600;
+    }
+    .mode-pick {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .mode-card {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      border: 1px solid rgba(232, 163, 23, 0.4);
+      background: rgba(20, 14, 10, 0.45);
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 12px 14px;
+      min-height: 64px;
+      font: inherit;
+      touch-action: manipulation;
+    }
+    .mode-card b { display: block; font-size: 17px; margin-bottom: 2px; }
+    .mode-card span { display: block; color: var(--muted); font-size: 12px; line-height: 1.35; font-weight: 600; }
+    .mode-card.primary {
+      background: #e8a317;
+      color: #1a120c;
+      border-color: #f3d27a;
+    }
+    .mode-card.primary span { color: #3b2a12; }
+    #campaignHud {
+      display: none;
+      pointer-events: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 22px;
+      padding: 2px 8px;
+      border-radius: 10px;
+      background: rgba(20, 14, 10, 0.62);
+      border: 1px solid rgba(232, 163, 23, 0.22);
+      font-size: 11px;
+      font-weight: 700;
+      color: #f3d27a;
+    }
+    #campaignHud.show { display: flex; }
+    #campaignHud .plot { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    #campaignHud .goal { flex: 0 0 auto; color: #f6e27a; }
+    #town {
+      position: fixed;
+      inset: 0;
+      z-index: 6;
+      display: none;
+      flex-direction: column;
+      background:
+        radial-gradient(120% 60% at 50% -8%, #5a3418 0%, transparent 55%),
+        linear-gradient(180deg, #2a1a10 0%, #140e0a 48%, #0d0907 100%);
+      padding:
+        calc(10px + var(--safe-top))
+        calc(12px + var(--safe-right))
+        calc(10px + var(--safe-bottom))
+        calc(12px + var(--safe-left));
+      touch-action: pan-y;
+    }
+    #town.show { display: flex; }
+    .town-top {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+    .town-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .town-head h1 { margin: 0; font-size: 24px; line-height: 1; }
+    .town-head .sub { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.3; }
+    .town-bank {
+      background: rgba(20, 14, 10, 0.72);
+      border: 1px solid rgba(232, 163, 23, 0.35);
+      border-radius: 12px;
+      padding: 6px 10px;
+      text-align: right;
+      min-width: 108px;
+    }
+    .town-bank .k { display: block; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .town-bank .v { font-size: 18px; font-weight: 800; }
+    .town-goal {
+      font-size: 12px;
+      color: #f3d27a;
+      background: rgba(20, 14, 10, 0.5);
+      border-radius: 10px;
+      padding: 6px 8px;
+      line-height: 1.35;
+    }
+    .town-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .town-tab {
+      appearance: none;
+      min-height: 40px;
+      border-radius: 12px;
+      border: 1px solid rgba(232, 163, 23, 0.4);
+      background: rgba(28, 19, 13, 0.88);
+      color: var(--ink);
+      font: inherit;
+      font-weight: 700;
+      touch-action: manipulation;
+    }
+    .town-tab.active { background: #e8a317; color: #1a120c; border-color: #f3d27a; }
+    #townBody {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      margin: 10px 0 8px;
+      padding-bottom: 4px;
+      touch-action: pan-y;
+    }
+    .region {
+      margin-bottom: 12px;
+      border: 1px solid rgba(232, 163, 23, 0.22);
+      border-radius: 16px;
+      overflow: hidden;
+      background: rgba(28, 19, 13, 0.55);
+    }
+    .region.locked { opacity: 0.62; }
+    .region-h {
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: baseline;
+    }
+    .region-h b { font-size: 15px; }
+    .region-h span { font-size: 11px; color: var(--muted); }
+    .region.dusty .region-h { background: rgba(196, 140, 58, 0.28); }
+    .region.canyon .region-h { background: rgba(168, 62, 38, 0.32); }
+    .region.iron .region-h { background: rgba(110, 118, 128, 0.32); }
+    .region.basin .region-h { background: rgba(48, 36, 28, 0.7); }
+    .plot {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px 10px;
+      border-top: 1px solid rgba(232, 163, 23, 0.12);
+    }
+    .plot.locked { opacity: 0.55; }
+    .plot h3 { margin: 0 0 2px; font-size: 14px; }
+    .plot .meta { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.35; }
+    .plot .stars { color: #e8a317; letter-spacing: 1px; font-size: 12px; }
+    .plot-go {
+      appearance: none;
+      min-width: 76px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid rgba(232, 163, 23, 0.45);
+      background: #e8a317;
+      color: #1a120c;
+      font: inherit;
+      font-weight: 800;
+      font-size: 13px;
+      touch-action: manipulation;
+    }
+    .plot-go:disabled {
+      background: rgba(28, 19, 13, 0.9);
+      color: var(--muted);
+    }
+    .upgrade {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 10px;
+      margin-bottom: 8px;
+      border-radius: 14px;
+      background: rgba(28, 19, 13, 0.7);
+      border: 1px solid rgba(232, 163, 23, 0.22);
+    }
+    .upgrade h3 { margin: 0 0 2px; font-size: 15px; }
+    .upgrade .meta { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.35; }
+    .upgrade .lvl { color: #f3d27a; font-size: 12px; font-weight: 800; }
+    .town-foot {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 8px;
+    }
+    .town-foot .overlay-btn { min-height: 44px; font-size: 14px; }
     #toast {
       position: fixed;
-      top: calc(162px + var(--safe-top));
+      top: calc(188px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%);
       z-index: 4;
@@ -249,13 +454,14 @@
       <div class="pill price left" id="priceLeftPill"><span class="k">Left buyer</span><span class="v" id="priceLeft">$0.00</span></div>
       <div class="pill price right" id="priceRightPill"><span class="k">Right buyer</span><span class="v" id="priceRight">$0.00</span></div>
     </div>
+    <div id="campaignHud"><span class="plot" id="campaignPlot">Dusty Flats</span><span class="goal" id="campaignTarget">$0 / $0</span></div>
     <div id="modes">
       <button class="mode active" data-mode="left" type="button">Left</button>
       <button class="mode" data-mode="right" type="button">Right</button>
       <button class="mode" data-mode="hold" type="button">Hold</button>
     </div>
   </div>
-  <div id="hint">Tap Start, then scan underground for oil.</div>
+  <div id="hint">Choose Campaign or Quick Play to begin.</div>
   <div id="tools">
     <button class="tool active" data-tool="scan" type="button">Scan<small>Free</small></button>
     <button class="tool" data-tool="rig" type="button">Rig<small>$160</small></button>
@@ -264,9 +470,29 @@
     <button class="tool" data-tool="wagon" type="button">Wagon<small>$85</small></button>
   </div>
   <div id="toast"></div>
-  <div id="version">v4</div>
+  <div id="version">v5</div>
   <div id="overlay" class="show">
     <div class="sheet" id="sheet"></div>
+  </div>
+  <div id="town" aria-hidden="true">
+    <div class="town-top">
+      <div class="town-head">
+        <div>
+          <h1>Frontier Town</h1>
+          <p class="sub" id="townSub">Lease plots and upgrade between seasons.</p>
+        </div>
+        <div class="town-bank"><span class="k">Bankroll</span><span class="v" id="townBank">$0</span></div>
+      </div>
+      <div class="town-goal" id="townGoal">Campaign goal: conquer every region and claim Oil Baron status in Black Gold Basin.</div>
+      <div class="town-tabs">
+        <button class="town-tab active" id="tabMap" type="button">Town Map</button>
+        <button class="town-tab" id="tabShop" type="button">Workshop</button>
+      </div>
+    </div>
+    <div id="townBody"></div>
+    <div class="town-foot">
+      <button class="overlay-btn secondary" id="townTitleBtn" type="button">Title Screen</button>
+    </div>
   </div>
 
   <script>
@@ -284,6 +510,62 @@
     const WAGON_CAP = 14;
     const MONTH_LEN = 8.5;
     const PUMP_RATE = 4.4;
+    const SAVE_KEY = "oilRushCampaignV5";
+    const START_BANKROLL = 1400;
+    const LOAN_AMOUNT = 400;
+    const LOAN_FLOOR = 520;
+    const REGION_BONUS = 150;
+
+    const REGIONS = [
+      { id: "dusty", name: "Dusty Flats", blurb: "Sun-baked starter leases" },
+      { id: "canyon", name: "Red Canyon", blurb: "Richer crude, tighter stone" },
+      { id: "iron", name: "Iron Ridge", blurb: "Hard ground, shorter seasons" },
+      { id: "basin", name: "Black Gold Basin", blurb: "The Oil Baron finale" }
+    ];
+    const PLOTS = [
+      { id: "df1", region: "dusty", name: "Creek Lease", lease: 0, target: 160, oil: 1.12, rock: 0.78, pockets: 1, months: 12, seed: 11011 },
+      { id: "df2", region: "dusty", name: "Mesa Tract", lease: 90, target: 280, oil: 1.12, rock: 0.95, pockets: 0, months: 12, seed: 11027 },
+      { id: "df3", region: "dusty", name: "Windmill Draw", lease: 140, target: 340, oil: 1.18, rock: 1.08, pockets: 0, months: 12, seed: 11039 },
+      { id: "rc1", region: "canyon", name: "Painted Rim", lease: 180, target: 400, oil: 1.28, rock: 1.18, pockets: 1, months: 12, seed: 22013 },
+      { id: "rc2", region: "canyon", name: "Slot Canyon", lease: 220, target: 460, oil: 1.34, rock: 1.28, pockets: 0, months: 11, seed: 22027 },
+      { id: "rc3", region: "canyon", name: "Red Wall", lease: 260, target: 520, oil: 1.4, rock: 1.36, pockets: 0, months: 11, seed: 22041 },
+      { id: "ir1", region: "iron", name: "Anvil Bench", lease: 300, target: 560, oil: 1.42, rock: 1.42, pockets: 1, months: 11, seed: 33017 },
+      { id: "ir2", region: "iron", name: "Ore Spur", lease: 340, target: 620, oil: 1.48, rock: 1.5, pockets: 0, months: 10, seed: 33029 },
+      { id: "ir3", region: "iron", name: "Cinder Pass", lease: 380, target: 680, oil: 1.55, rock: 1.58, pockets: 0, months: 10, seed: 33043 },
+      { id: "bg1", region: "basin", name: "Tar Spring", lease: 420, target: 740, oil: 1.68, rock: 1.4, pockets: 2, months: 12, seed: 44019 },
+      { id: "bg2", region: "basin", name: "Sump Road", lease: 480, target: 820, oil: 1.78, rock: 1.48, pockets: 1, months: 12, seed: 44031 },
+      { id: "bg3", region: "basin", name: "Baron's Pool", lease: 540, target: 920, oil: 1.9, rock: 1.55, pockets: 2, months: 12, seed: 44047 }
+    ];
+    const PALETTES = {
+      dusty: {
+        sky: ["#f3c27a", "#e08945", "#c45c26"], sun: "#f6d27a", hill: "#8a5a32", dirt: "#c4a06a", lip: "#b08958",
+        strata: [["#6d4a28", "#5a3b1e"], ["#8d4d34", "#733c28"], ["#c4965c", "#a67842"], ["#3d474c", "#2b3337"]]
+      },
+      canyon: {
+        sky: ["#f0a06a", "#d45a32", "#a33822"], sun: "#ffd08a", hill: "#8a3a24", dirt: "#c4784a", lip: "#a85a38",
+        strata: [["#7a3a24", "#5e2a1a"], ["#a3442c", "#823220"], ["#c47848", "#a45c32"], ["#3a3030", "#2a2424"]]
+      },
+      iron: {
+        sky: ["#d8c4a0", "#b08968", "#7a5a48"], sun: "#efe0b8", hill: "#5c5348", dirt: "#9a8a72", lip: "#7d7264",
+        strata: [["#5a5348", "#454038"], ["#6e6258", "#534840"], ["#8a7a62", "#6a5c48"], ["#2f363c", "#22282c"]]
+      },
+      basin: {
+        sky: ["#c9844a", "#8a3e28", "#3a2218"], sun: "#e8b060", hill: "#3a2418", dirt: "#6a4a32", lip: "#4a3224",
+        strata: [["#4a3424", "#322418"], ["#5a3024", "#3e2218"], ["#6a4a28", "#4a321c"], ["#1c1816", "#100e0c"]]
+      }
+    };
+    const UPGRADES = [
+      { id: "scanner", name: "Seismic Scanner", costs: [180, 320, 520],
+        effect: ["Scan radius 120", "Wider pulse, radius 150", "Radius 185, longer reveal", "Radius 220, longest pulse"] },
+      { id: "pipes", name: "Heavy Pipes", costs: [160, 300, 480],
+        effect: ["Pipe $1.80/ft", "$1.55/ft and faster flow", "$1.35/ft, quicker crude", "$1.15/ft, fastest flow"] },
+      { id: "derricks", name: "Steam Derricks", costs: [200, 360, 560],
+        effect: ["Pump 4.4 · buffer 22", "Faster pump · buffer 28", "Pump 6.2 · buffer 34", "Pump 7.2 · buffer 42"] },
+      { id: "silos", name: "Reinforced Silos", costs: [150, 280, 440],
+        effect: ["Silo holds 88 bbl", "Holds 112 bbl", "Holds 140 bbl", "Holds 172 bbl"] },
+      { id: "horses", name: "Draft Horses", costs: [170, 310, 500],
+        effect: ["Wagon 14 bbl", "Faster haul · 18 bbl", "Quicker · 23 bbl", "Fastest · 28 bbl"] }
+    ];
 
     const canvas = document.getElementById("game");
     const ctx = canvas.getContext("2d");
@@ -291,6 +573,9 @@
     const sheet = document.getElementById("sheet");
     const hintEl = document.getElementById("hint");
     const toastEl = document.getElementById("toast");
+    const townEl = document.getElementById("town");
+    const townBody = document.getElementById("townBody");
+    const campaignHud = document.getElementById("campaignHud");
 
     let dpr = 1, W = 390, H = 844;
     let lastTs = 0;
@@ -317,10 +602,15 @@
       left: { price: 8.4, hist: [8.4], trend: 0, flash: 0 },
       right: { price: 9.1, hist: [9.1], trend: 0, flash: 0 },
       pipeStart: null, pipePreview: null, selectedNode: null,
-      strata: null, hint: "", gusher: false
+      strata: null, hint: "", gusher: false,
+      playMode: "quick", plotId: null, plotProfile: null,
+      seasonMonths: 12, monthLen: MONTH_LEN, leasePaid: 0, regionId: "dusty"
     };
 
-    const BUILD_VERSION = "v4";
+    const BUILD_VERSION = "v5";
+    let campaign = null;
+    let townTab = "map";
+    let pendingTownAfterComplete = false;
     const RIG_GRAB_R = 36;
     const NODE_GRAB_R = 34;
     const NODE_PRIORITY_R = 16;
@@ -346,6 +636,117 @@
     function lerp(a, b, t) { return a + (b - a) * t; }
     function dist(ax, ay, bx, by) { return Math.hypot(ax - bx, ay - by); }
     function money(n) { return "$" + Math.round(n).toLocaleString(); }
+
+    function campaignOn() { return state.playMode === "campaign" && !!campaign; }
+    function upgradeLevel(id) {
+      if (!campaignOn()) return 0;
+      return clamp((campaign.upgrades && campaign.upgrades[id]) || 0, 0, 3);
+    }
+    function pipeRate() { return [PIPE_RATE, 1.55, 1.35, 1.15][upgradeLevel("pipes")]; }
+    function pumpRate() { return [PUMP_RATE, 5.3, 6.2, 7.2][upgradeLevel("derricks")]; }
+    function rigCap() { return [RIG_CAP, 28, 34, 42][upgradeLevel("derricks")]; }
+    function tankCap() { return [TANK_CAP, 112, 140, 172][upgradeLevel("silos")]; }
+    function wagonCap() { return [WAGON_CAP, 18, 23, 28][upgradeLevel("horses")]; }
+    function wagonSpeed() { return [62, 74, 88, 102][upgradeLevel("horses")]; }
+    function scanMaxR() { return [120, 150, 185, 220][upgradeLevel("scanner")]; }
+    function scanGrow() { return [90, 100, 112, 124][upgradeLevel("scanner")]; }
+    function flowBoost() { return [1, 1.18, 1.36, 1.55][upgradeLevel("pipes")]; }
+    function monthLen() { return state.monthLen || MONTH_LEN; }
+    function seasonMonths() { return state.seasonMonths || 12; }
+    function palette() { return PALETTES[state.regionId] || PALETTES.dusty; }
+    function plotById(id) { return PLOTS.find(p => p.id === id) || null; }
+    function regionById(id) { return REGIONS.find(r => r.id === id) || REGIONS[0]; }
+    function plotIndex(id) { return PLOTS.findIndex(p => p.id === id); }
+    function plotRecord(id) {
+      if (!campaign) return { stars: 0, bestProfit: 0, completed: false };
+      return campaign.plots[id] || { stars: 0, bestProfit: null, completed: false };
+    }
+    function starsFor(profit, target) {
+      if (profit >= target * 1.5) return 3;
+      if (profit >= target) return 2;
+      if (profit >= Math.max(40, target * 0.35)) return 1;
+      return 0;
+    }
+    function starText(n) { return "★★★".slice(0, n) + "☆☆☆".slice(0, 3 - n); }
+    function oilLabel(v) { return v >= 1.6 ? "Gusher-grade" : v >= 1.3 ? "Rich" : v >= 1.15 ? "Fair-rich" : "Fair"; }
+    function rockLabel(v) { return v >= 1.4 ? "Dense rock" : v >= 1.15 ? "Rocky" : v >= 1 ? "Some rock" : "Sparse rock"; }
+    function completedCount() { return PLOTS.filter(p => plotRecord(p.id).completed).length; }
+    function regionComplete(regionId) {
+      return PLOTS.filter(p => p.region === regionId).every(p => plotRecord(p.id).completed);
+    }
+    function isPlotUnlocked(plot) {
+      const i = plotIndex(plot.id);
+      if (i <= 0) return true;
+      return plotRecord(PLOTS[i - 1].id).completed;
+    }
+    function defaultCampaign() {
+      return {
+        v: 5, bankroll: START_BANKROLL, plots: {},
+        upgrades: { scanner: 0, pipes: 0, derricks: 0, silos: 0, horses: 0 },
+        regionsUnlocked: ["dusty"], townShares: 0, regionBonuses: [],
+        complete: false, loan: 0, started: true
+      };
+    }
+    function loadCampaign() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        if (!data || data.v !== 5) return null;
+        const base = defaultCampaign();
+        return {
+          ...base, ...data,
+          plots: data.plots || {},
+          upgrades: { ...base.upgrades, ...(data.upgrades || {}) },
+          regionsUnlocked: data.regionsUnlocked || ["dusty"],
+          regionBonuses: data.regionBonuses || []
+        };
+      } catch (_) { return null; }
+    }
+    function saveCampaign() {
+      if (!campaign) return;
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(campaign)); } catch (_) {}
+    }
+    function clearCampaignSave() {
+      campaign = null;
+      try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+    }
+    function refreshUnlocks() {
+      if (!campaign) return;
+      const unlocked = ["dusty"];
+      for (let i = 1; i < REGIONS.length; i++) {
+        if (regionComplete(REGIONS[i - 1].id)) unlocked.push(REGIONS[i].id);
+      }
+      campaign.regionsUnlocked = unlocked;
+      for (const r of REGIONS) {
+        if (regionComplete(r.id) && campaign.regionBonuses.indexOf(r.id) < 0) {
+          campaign.regionBonuses.push(r.id);
+          campaign.townShares = campaign.regionBonuses.length;
+          campaign.bankroll = Math.round(campaign.bankroll + REGION_BONUS);
+        }
+      }
+      campaign.complete = PLOTS.every(p => plotRecord(p.id).completed);
+    }
+    function leaseFee(plot) { return plot.id === "df1" ? 0 : plot.lease; }
+    function cheapestOpenFee() {
+      const open = PLOTS.filter(isPlotUnlocked);
+      if (!open.length) return 0;
+      return Math.min.apply(null, open.map(leaseFee));
+    }
+    function ensureSafetyFloor() {
+      if (!campaign) return;
+      if (campaign.bankroll >= cheapestOpenFee()) return;
+      if (campaign.bankroll < LOAN_FLOOR) {
+        campaign.bankroll = Math.round(campaign.bankroll + LOAN_AMOUNT);
+        campaign.loan = (campaign.loan || 0) + LOAN_AMOUNT;
+        saveCampaign();
+        toast("Town loan advanced " + money(LOAN_AMOUNT) + " so you can keep drilling");
+      }
+    }
+    function setCampaignHudVisible(on) {
+      campaignHud.classList.toggle("show", !!on);
+      resize();
+    }
 
     function svgUrl(svg) {
       return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
@@ -454,7 +855,8 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const safeTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-top")) || 0;
       const safeBottom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--safe-bottom")) || 0;
-      layout.hud = 154 + Math.max(safeTop, 0);
+      const campExtra = campaignHud && campaignHud.classList.contains("show") ? 26 : 0;
+      layout.hud = 154 + campExtra + Math.max(safeTop, 0);
       layout.tools = 74 + Math.max(safeBottom, 0);
       layout.surfaceY = Math.round(layout.hud + (H - layout.hud - layout.tools) * 0.22);
       layout.groundTop = layout.surfaceY - 16;
@@ -522,25 +924,227 @@
       if (kind === "scan") { beep(520, 0.16, "sine", 0.03); }
     }
 
+    function hideTown() {
+      townEl.classList.remove("show");
+      townEl.setAttribute("aria-hidden", "true");
+    }
+
     function showIntro() {
+      hideTown();
+      setCampaignHudVisible(false);
+      state.paused = true;
       overlay.classList.add("show");
+      const saved = loadCampaign();
+      const hasSave = !!(saved && saved.started);
       sheet.innerHTML = `
         <h1>Oil Rush</h1>
         <p>Scan the wider frontier, raise derricks, lay pipe into hidden crude, and sell to the Left or Right buyer before the season ends.</p>
-        <p>Drag the sky to pan the field. Scan underground, place a rig, drag pipe from the brass collar into a pocket, then buy a wagon. Tap Left, Right, or Hold to choose where crude goes.</p>
-        <div class="overlay-actions">
-          <button class="overlay-btn" id="startBtn" type="button">Start Drilling</button>
+        <p>Drag the sky to pan the field. Choose Campaign to lease plots across four regions, or Quick Play for a standalone season.</p>
+        <div class="mode-pick">
+          <button class="mode-card primary" id="campaignBtn" type="button">
+            <b>${hasSave ? "Continue Campaign" : "Campaign"}</b>
+            <span>${hasSave ? "Bankroll " + money(saved.bankroll) + " · " + PLOTS.filter(p => (saved.plots[p.id] || {}).completed).length + "/12 plots held" : "Town map, leases, workshop upgrades, and Oil Baron goal."}</span>
+          </button>
+          <button class="mode-card" id="quickBtn" type="button">
+            <b>Quick Play</b>
+            <span>Standalone random season. Campaign save stays untouched.</span>
+          </button>
         </div>
+        ${hasSave ? `<div class="overlay-actions" style="margin-top:10px"><button class="overlay-btn ghost" id="resetBtn" type="button">Reset Campaign</button></div>` : ""}
         <p class="ver">${BUILD_VERSION}</p>`;
-      document.getElementById("startBtn").onclick = () => { unlockAudio(); beginLevel(false); };
+      document.getElementById("campaignBtn").onclick = () => { unlockAudio(); startCampaign(); };
+      document.getElementById("quickBtn").onclick = () => { unlockAudio(); startQuickPlay(); };
+      const resetBtn = document.getElementById("resetBtn");
+      if (resetBtn) resetBtn.onclick = () => showResetConfirm();
+    }
+
+    function showResetConfirm() {
+      overlay.classList.add("show");
+      sheet.innerHTML = `
+        <h1>Reset Campaign?</h1>
+        <p>This clears bankroll, plot stars, workshop upgrades, and town shares. Quick Play is unaffected.</p>
+        <div class="overlay-actions">
+          <button class="overlay-btn secondary" id="resetNo" type="button">Keep Save</button>
+          <button class="overlay-btn" id="resetYes" type="button">Reset</button>
+        </div>`;
+      document.getElementById("resetNo").onclick = () => showIntro();
+      document.getElementById("resetYes").onclick = () => { clearCampaignSave(); showIntro(); };
+    }
+
+    function startQuickPlay() {
+      campaign = loadCampaign();
+      state.playMode = "quick";
+      state.plotId = null;
+      state.plotProfile = null;
+      state.regionId = "dusty";
+      state.seasonMonths = 12;
+      state.monthLen = MONTH_LEN;
+      state.leasePaid = 0;
+      state.level = 1;
+      setCampaignHudVisible(false);
+      beginLevel(false);
+    }
+
+    function startCampaign() {
+      campaign = loadCampaign() || defaultCampaign();
+      campaign.started = true;
+      saveCampaign();
+      state.playMode = "campaign";
+      showTown("map");
+    }
+
+    function showTown(tab) {
+      if (!campaign) campaign = loadCampaign() || defaultCampaign();
+      townTab = tab || townTab || "map";
+      state.paused = true;
+      state.started = false;
+      overlay.classList.remove("show");
+      setCampaignHudVisible(false);
+      townEl.classList.add("show");
+      townEl.setAttribute("aria-hidden", "false");
+      document.getElementById("townBank").textContent = money(campaign.bankroll);
+      document.getElementById("townGoal").textContent = campaign.complete
+        ? "Oil Baron! All 12 plots are held. Replay any lease to chase 3-star seasons."
+        : "Campaign goal: conquer Dusty Flats, Red Canyon, Iron Ridge, and Black Gold Basin · " + completedCount() + "/12 plots · Town shares " + (campaign.townShares || 0) + "/4";
+      document.getElementById("tabMap").classList.toggle("active", townTab === "map");
+      document.getElementById("tabShop").classList.toggle("active", townTab === "shop");
+      if (townTab === "shop") renderWorkshop();
+      else renderTownMap();
+    }
+
+    function renderTownMap() {
+      townBody.innerHTML = REGIONS.map(region => {
+        const locked = campaign.regionsUnlocked.indexOf(region.id) < 0 && region.id !== "dusty";
+        const plots = PLOTS.filter(p => p.region === region.id).map(plot => {
+          const rec = plotRecord(plot.id);
+          const open = isPlotUnlocked(plot);
+          const fee = leaseFee(plot);
+          return `<div class="plot ${open ? "" : "locked"}">
+            <div>
+              <h3>${plot.name} <span class="stars">${starText(rec.stars || 0)}</span></h3>
+              <p class="meta">Lease ${fee ? money(fee) : "Free"} · Target ${money(plot.target)} · ${plot.months} mo<br>${oilLabel(plot.oil)} · ${rockLabel(plot.rock)}${rec.bestProfit != null ? " · Best " + money(rec.bestProfit) : ""}</p>
+            </div>
+            <button class="plot-go" data-plot="${plot.id}" type="button" ${open ? "" : "disabled"}>${open ? (rec.completed ? "Replay" : "Lease") : "Locked"}</button>
+          </div>`;
+        }).join("");
+        return `<section class="region ${region.id} ${locked ? "locked" : ""}">
+          <div class="region-h"><b>${region.name}</b><span>${locked ? "Locked" : region.blurb}</span></div>
+          ${plots}
+        </section>`;
+      }).join("");
+      townBody.querySelectorAll(".plot-go").forEach(btn => {
+        btn.onclick = () => { unlockAudio(); leasePlot(btn.dataset.plot); };
+      });
+    }
+
+    function renderWorkshop() {
+      townBody.innerHTML = UPGRADES.map(up => {
+        const lvl = clamp((campaign.upgrades[up.id] || 0), 0, 3);
+        const maxed = lvl >= 3;
+        const cost = maxed ? 0 : up.costs[lvl];
+        const next = maxed ? "Fully upgraded" : "Next: " + up.effect[lvl + 1] + " · " + money(cost);
+        return `<div class="upgrade">
+          <div>
+            <h3>${up.name}</h3>
+            <div class="lvl">Level ${lvl} / 3</div>
+            <p class="meta">Now: ${up.effect[lvl]}<br>${next}</p>
+          </div>
+          <button class="plot-go" data-up="${up.id}" type="button" ${maxed ? "disabled" : ""}>${maxed ? "Max" : "Buy"}</button>
+        </div>`;
+      }).join("");
+      townBody.querySelectorAll(".plot-go").forEach(btn => {
+        btn.onclick = () => { unlockAudio(); buyUpgrade(btn.dataset.up); };
+      });
+    }
+
+    function buyUpgrade(id) {
+      const up = UPGRADES.find(u => u.id === id);
+      if (!up || !campaign) return;
+      const lvl = campaign.upgrades[id] || 0;
+      if (lvl >= 3) { toast("Already at max level"); return; }
+      const cost = up.costs[lvl];
+      if (campaign.bankroll < cost) { toast("Not enough campaign cash"); sfx("deny"); return; }
+      campaign.bankroll = Math.round(campaign.bankroll - cost);
+      campaign.upgrades[id] = lvl + 1;
+      saveCampaign();
+      sfx("place");
+      showTown("shop");
+    }
+
+    function leasePlot(id) {
+      const plot = plotById(id);
+      if (!plot || !campaign) return;
+      if (!isPlotUnlocked(plot)) { toast("Finish the previous lease first"); sfx("deny"); return; }
+      const fee = leaseFee(plot);
+      if (campaign.bankroll < fee) ensureSafetyFloor();
+      if (campaign.bankroll < fee) { toast("Not enough bankroll for that lease"); sfx("deny"); return; }
+      campaign.bankroll = Math.round(campaign.bankroll - fee);
+      saveCampaign();
+      state.playMode = "campaign";
+      state.plotId = plot.id;
+      state.plotProfile = plot;
+      state.regionId = plot.region;
+      state.seasonMonths = plot.months;
+      state.monthLen = MONTH_LEN;
+      state.leasePaid = fee;
+      state.level = plotIndex(plot.id) + 1;
+      hideTown();
+      beginLevel(false);
+    }
+
+    function settleCampaignSeason() {
+      const plot = plotById(state.plotId);
+      const profit = state.cash - state.startCash;
+      const stars = plot ? starsFor(profit, plot.target) : 0;
+      if (campaign && plot) {
+        const rec = plotRecord(plot.id);
+        rec.bestProfit = rec.bestProfit == null ? profit : Math.max(rec.bestProfit, profit);
+        rec.stars = Math.max(rec.stars || 0, stars);
+        if (stars >= 1) rec.completed = true;
+        campaign.plots[plot.id] = rec;
+        campaign.bankroll = Math.max(0, Math.round(campaign.bankroll + profit));
+        refreshUnlocks();
+        saveCampaign();
+      }
+      return { profit, stars, plot };
     }
 
     function showSummary() {
       state.ended = true;
       state.paused = true;
       const profit = state.cash - state.startCash;
+      const expenses = state.startCash + state.revenue - state.cash;
       const efficiency = state.pumpedBarrels ? Math.round(100 * state.soldBarrels / state.pumpedBarrels) : 0;
       overlay.classList.add("show");
+      if (state.playMode === "campaign") {
+        const settled = settleCampaignSeason();
+        const plot = settled.plot;
+        const target = plot ? plot.target : 0;
+        const met = settled.profit >= target;
+        pendingTownAfterComplete = !!(campaign && campaign.complete && !campaign.celebrated);
+        sheet.innerHTML = `
+          <h1>Season Over</h1>
+          <p>${plot ? regionById(plot.region).name + " · " + plot.name : "Campaign lease"} is closed. Haul the books back to town.</p>
+          <div class="stats">
+            <div><span>Season revenue</span><b>${money(state.revenue)}</b></div>
+            <div><span>Expenses</span><b>${money(expenses)}</b></div>
+            <div><span>Net profit</span><b>${money(settled.profit)}</b></div>
+            <div><span>Target</span><b>${met ? "Met" : "Missed"} · ${money(target)}</b></div>
+            <div><span>Stars earned</span><b>${starText(settled.stars)}</b></div>
+            <div><span>Bankroll</span><b>${money(campaign.bankroll)}</b></div>
+          </div>
+          <div class="overlay-actions stack">
+            <button class="overlay-btn" id="townBtn" type="button">Back to Town</button>
+          </div>`;
+        document.getElementById("townBtn").onclick = () => {
+          if (pendingTownAfterComplete) {
+            campaign.celebrated = true;
+            saveCampaign();
+            showCampaignComplete();
+          } else showTown("map");
+        };
+        return;
+      }
       sheet.innerHTML = `
         <h1>Season Over</h1>
         <p>Level ${state.level} is in the books. The buyers are closing their boards.</p>
@@ -558,12 +1162,43 @@
       document.getElementById("nextBtn").onclick = () => { state.level += 1; beginLevel(false); };
     }
 
+    function showCampaignComplete() {
+      pendingTownAfterComplete = false;
+      overlay.classList.add("show");
+      hideTown();
+      sheet.innerHTML = `
+        <h1>Oil Baron</h1>
+        <p>Black Gold Basin is yours. Every frontier region is under lease, and the town is flying your colors.</p>
+        <div class="stats">
+          <div><span>Bankroll</span><b>${money(campaign.bankroll)}</b></div>
+          <div><span>Town shares</span><b>${campaign.townShares || 0} / 4</b></div>
+          <div><span>Plots held</span><b>${completedCount()} / 12</b></div>
+          <div><span>Stars</span><b>${PLOTS.reduce((s, p) => s + (plotRecord(p.id).stars || 0), 0)} / 36</b></div>
+        </div>
+        <div class="overlay-actions stack">
+          <button class="overlay-btn" id="keepBtn" type="button">Keep Playing</button>
+        </div>`;
+      document.getElementById("keepBtn").onclick = () => showTown("map");
+    }
+
     function beginLevel(replay) {
       overlay.classList.remove("show");
+      hideTown();
       state.started = true;
       state.ended = false;
       state.paused = false;
-      if (!replay) state.seed = (Math.random() * 1e9) | 0;
+      if (state.playMode === "campaign" && state.plotProfile) {
+        state.seed = state.plotProfile.seed;
+        state.regionId = state.plotProfile.region;
+        state.seasonMonths = state.plotProfile.months;
+        setCampaignHudVisible(true);
+      } else {
+        if (!replay) state.seed = (Math.random() * 1e9) | 0;
+        state.regionId = "dusty";
+        state.seasonMonths = 12;
+        state.monthLen = MONTH_LEN;
+        setCampaignHudVisible(false);
+      }
       resetWorld();
       generateLevel(state.seed);
       paintStrata();
@@ -650,11 +1285,12 @@
 
     function generateLevel(seed) {
       const rng = mulberry32(seed);
+      const profile = state.plotProfile || { oil: 1, rock: 1, pockets: 0 };
       const ugTop = layout.surfaceY + 10;
       const ugBot = H - layout.tools - 8;
       const ugH = ugBot - ugTop;
       const span = layout.worldW / Math.max(W, 1);
-      const pocketCount = 8 + Math.floor(rng() * 4) + Math.floor((span - 1) * 2);
+      const pocketCount = 8 + Math.floor(rng() * 4) + Math.floor((span - 1) * 2) + (profile.pockets || 0);
       for (let i = 0; i < pocketCount; i++) {
         let placed = null;
         for (let attempt = 0; attempt < 120; attempt++) {
@@ -662,7 +1298,7 @@
           const ry = 12 + rng() * 12;
           const x = 52 + rng() * (layout.worldW - 104);
           const y = ugTop + 36 + rng() * Math.max(40, ugH - 72);
-          const oil = 28 + rng() * 70 + (y - ugTop) * 0.08;
+          const oil = (28 + rng() * 70 + (y - ugTop) * 0.08) * (profile.oil || 1);
           const pocket = {
             x, y, rx, ry, oil, maxOil: oil, revealed: false, connected: false,
             blobs: [
@@ -674,7 +1310,7 @@
         }
         if (placed) state.pockets.push(placed);
       }
-      const rockCount = 6 + Math.floor(rng() * 4) + Math.floor((span - 1) * 2);
+      const rockCount = Math.max(4, Math.round((6 + Math.floor(rng() * 4) + Math.floor((span - 1) * 2)) * (profile.rock || 1)));
       for (let i = 0; i < rockCount; i++) {
         let placed = null;
         for (let attempt = 0; attempt < 130; attempt++) {
@@ -701,11 +1337,12 @@
       const top = layout.surfaceY;
       const bot = H - layout.tools;
       const h = bot - top;
+      const pal = palette();
       const layers = [
-        { y0: top, y1: top + h * 0.18, c1: "#6d4a28", c2: "#5a3b1e" },
-        { y0: top + h * 0.18, y1: top + h * 0.42, c1: "#8d4d34", c2: "#733c28" },
-        { y0: top + h * 0.42, y1: top + h * 0.70, c1: "#c4965c", c2: "#a67842" },
-        { y0: top + h * 0.70, y1: bot + 4, c1: "#3d474c", c2: "#2b3337" }
+        { y0: top, y1: top + h * 0.18, c1: pal.strata[0][0], c2: pal.strata[0][1] },
+        { y0: top + h * 0.18, y1: top + h * 0.42, c1: pal.strata[1][0], c2: pal.strata[1][1] },
+        { y0: top + h * 0.42, y1: top + h * 0.70, c1: pal.strata[2][0], c2: pal.strata[2][1] },
+        { y0: top + h * 0.70, y1: bot + 4, c1: pal.strata[3][0], c2: pal.strata[3][1] }
       ];
       const rng = mulberry32(state.seed ^ 99);
       const speckles = Math.round(90 * (worldW / Math.max(W, 1)));
@@ -940,7 +1577,7 @@
         } else endSnap = null;
       }
       const len = dist(startNode.x, startNode.y, endX, endY);
-      const cost = Math.ceil(Math.max(len, 0) * PIPE_RATE);
+      const cost = Math.ceil(Math.max(len, 0) * pipeRate());
       const blockedByRock = hitPocket
         ? !pathClearToPocket(startNode.x, startNode.y, hitPocket, x2, y2)
         : segmentHitsRock(startNode.x, startNode.y, endX, endY);
@@ -1034,7 +1671,7 @@
       return state.rigs.reduce((s, r) => s + r.oil, 0) + state.tanks.reduce((s, t) => s + t.oil, 0) + state.wagons.reduce((s, w) => s + w.oil, 0);
     }
 
-    function tankSpace() { return state.tanks.reduce((s, t) => s + (TANK_CAP - t.oil), 0); }
+    function tankSpace() { return state.tanks.reduce((s, t) => s + (tankCap() - t.oil), 0); }
 
     function chooseBuyer() {
       return state.sellMode === "right" ? "right" : "left";
@@ -1065,14 +1702,15 @@
         if (!pocket.connected || pocket.oil <= 0) continue;
         const rigs = connectedRigs(pocket);
         if (!rigs.length) continue;
-        const room = rigs.reduce((s, r) => s + Math.max(0, RIG_CAP - r.oil), 0);
+        const cap = rigCap();
+        const room = rigs.reduce((s, r) => s + Math.max(0, cap - r.oil), 0);
         if (room <= 0) continue;
-        const take = Math.min(pocket.oil, PUMP_RATE * dt * (0.55 + pocket.oil / pocket.maxOil), room);
+        const take = Math.min(pocket.oil, pumpRate() * dt * (0.55 + pocket.oil / pocket.maxOil), room);
         pocket.oil -= take;
         state.pumpedBarrels += take;
         const share = take / rigs.length;
         for (const r of rigs) {
-          r.oil = Math.min(RIG_CAP, r.oil + share);
+          r.oil = Math.min(cap, r.oil + share);
           r.pump += dt;
         }
         if (Math.random() < 0.35) {
@@ -1082,7 +1720,7 @@
       }
       for (const r of state.rigs) {
         const wagonNear = state.wagons.some(w => Math.abs(w.x - r.x) < 28);
-        if (r.oil >= RIG_CAP - 0.05 && !wagonNear && tankSpace() <= 0.2) {
+        if (r.oil >= rigCap() - 0.05 && !wagonNear && tankSpace() <= 0.2) {
           r.gush += dt;
           state.gusher = true;
           if (Math.random() < 0.5) state.particles.push({ kind: "gush", x: r.x, y: layout.surfaceY - 8, vx: (Math.random() - 0.5) * 40, vy: -80 - Math.random() * 50, life: 0.7 });
@@ -1093,7 +1731,7 @@
     function nearestSource(wagon, wantOil) {
       let best = null, bd = 1e9;
       const consider = (obj, kind) => {
-        if (wantOil ? obj.oil < 1 : obj.oil > TANK_CAP - 1) return;
+        if (wantOil ? obj.oil < 1 : obj.oil > tankCap() - 1) return;
         const d = Math.abs(obj.x - wagon.x);
         if (d < bd) { bd = d; best = { obj, kind }; }
       };
@@ -1114,16 +1752,16 @@
           if (src) {
             tx = src.obj.x;
             if (Math.abs(w.x - tx) < 8) {
-              const load = Math.min(WAGON_CAP - w.oil, src.obj.oil);
+              const load = Math.min(wagonCap() - w.oil, src.obj.oil);
               src.obj.oil -= load; w.oil += load; w.wait = 0.45;
             }
           }
         } else if (state.sellMode === "hold") {
-          const tank = state.tanks.filter(t => t.oil < TANK_CAP - 0.5).sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x))[0];
+          const tank = state.tanks.filter(t => t.oil < tankCap() - 0.5).sort((a, b) => Math.abs(a.x - w.x) - Math.abs(b.x - w.x))[0];
           if (tank) {
             tx = tank.x;
             if (Math.abs(w.x - tx) < 8) {
-              const put = Math.min(w.oil, TANK_CAP - tank.oil);
+              const put = Math.min(w.oil, tankCap() - tank.oil);
               tank.oil += put; w.oil -= put; w.wait = 0.4;
             }
           }
@@ -1145,7 +1783,7 @@
         const dx = tx - w.x;
         if (Math.abs(dx) > 2) {
           w.dir = dx > 0 ? 1 : -1;
-          w.x += Math.sign(dx) * 62 * dt;
+          w.x += Math.sign(dx) * wagonSpeed() * dt;
           if (Math.random() < 0.2) state.particles.push({ kind: "dust", x: w.x - w.dir * 16, y: layout.surfaceY - 2, vx: -w.dir * 12, vy: -10, life: 0.45 });
         }
         w.x = clamp(w.x, 24, layout.worldW - 24);
@@ -1155,14 +1793,14 @@
     function updateParticles(dt) {
       for (const p of state.particles) {
         p.life = (p.life || 1) - dt;
-        if (p.kind === "drop") p.t += p.speed * dt;
+        if (p.kind === "drop") p.t += p.speed * flowBoost() * dt;
         else { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 40 * dt; }
       }
       state.particles = state.particles.filter(p => (p.kind === "drop" ? p.t < 1 : p.life > 0));
       for (const p of state.popups) { p.life -= dt; p.y -= 22 * dt; }
       state.popups = state.popups.filter(p => p.life > 0);
-      for (const s of state.scans) s.r += 90 * dt;
-      state.scans = state.scans.filter(s => s.r < 120);
+      for (const s of state.scans) s.r += scanGrow() * dt;
+      state.scans = state.scans.filter(s => s.r < scanMaxR());
       for (const s of state.scans) {
         for (const p of state.pockets) {
           if (!p.revealed && dist(s.x, s.y, p.x, p.y) < s.r + p.rx) p.revealed = true;
@@ -1182,9 +1820,10 @@
       updateCamera(dt);
       if (!state.started || state.paused || state.ended) return;
       state.seasonTime += dt;
-      const month = Math.min(12, Math.floor(state.seasonTime / MONTH_LEN) + 1);
+      const months = seasonMonths();
+      const month = Math.min(months, Math.floor(state.seasonTime / monthLen()) + 1);
       if (month !== state.month) { state.month = month; syncHud(); }
-      if (state.seasonTime >= MONTH_LEN * 12) { showSummary(); return; }
+      if (state.seasonTime >= monthLen() * months) { showSummary(); return; }
       updatePrices(dt);
       updatePumping(dt);
       updateWagons(dt);
@@ -1210,8 +1849,17 @@
     function syncHud() {
       document.getElementById("cash").textContent = money(state.cash);
       document.getElementById("stored").textContent = storedOil().toFixed(0) + " bbl";
-      document.getElementById("month").textContent = MONTHS[state.month - 1] + " · L" + state.level;
+      document.getElementById("month").textContent = state.playMode === "campaign"
+        ? MONTHS[Math.min(MONTHS.length, state.month) - 1]
+        : MONTHS[state.month - 1] + " · L" + state.level;
       document.getElementById("mute").textContent = audio.muted ? "∅" : "♪";
+      const pipeSmall = document.querySelector('.tool[data-tool="pipe"] small');
+      if (pipeSmall) pipeSmall.textContent = "$" + pipeRate().toFixed(2).replace(/0$/, "") + "/ft";
+      if (state.playMode === "campaign" && state.plotProfile && campaignHud.classList.contains("show")) {
+        const profit = state.cash - state.startCash;
+        document.getElementById("campaignPlot").textContent = regionById(state.plotProfile.region).name + " · " + state.plotProfile.name;
+        document.getElementById("campaignTarget").textContent = money(Math.max(0, profit)) + " / " + money(state.plotProfile.target);
+      }
       const leftEl = document.getElementById("priceLeft");
       const rightEl = document.getElementById("priceRight");
       const leftPill = document.getElementById("priceLeftPill");
@@ -1235,13 +1883,14 @@
 
     function drawSky() {
       const worldW = layout.worldW;
+      const pal = palette();
       const g = ctx.createLinearGradient(0, 0, 0, layout.surfaceY);
-      g.addColorStop(0, "#f3c27a");
-      g.addColorStop(0.45, "#e08945");
-      g.addColorStop(1, "#c45c26");
+      g.addColorStop(0, pal.sky[0]);
+      g.addColorStop(0.45, pal.sky[1]);
+      g.addColorStop(1, pal.sky[2]);
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, worldW, layout.surfaceY + 8);
-      ctx.fillStyle = "#f6d27a";
+      ctx.fillStyle = pal.sun;
       ctx.beginPath();
       ctx.arc(worldW * 0.78, layout.hud + 28, 22, 0, Math.PI * 2);
       ctx.fill();
@@ -1252,7 +1901,7 @@
         if (sprites.cloud) ctx.drawImage(sprites.cloud, 0, 0, sprites.cloud.w, sprites.cloud.h);
         ctx.restore();
       }
-      ctx.fillStyle = "#8a5a32";
+      ctx.fillStyle = pal.hill;
       ctx.beginPath();
       ctx.moveTo(0, layout.surfaceY - 18);
       ctx.quadraticCurveTo(worldW * 0.18, layout.surfaceY - 42, worldW * 0.38, layout.surfaceY - 20);
@@ -1261,7 +1910,7 @@
       ctx.lineTo(worldW, layout.surfaceY + 4);
       ctx.lineTo(0, layout.surfaceY + 4);
       ctx.fill();
-      ctx.fillStyle = "#c4a06a";
+      ctx.fillStyle = pal.dirt;
       ctx.fillRect(0, layout.surfaceY - 8, worldW, 12);
     }
 
@@ -1348,7 +1997,7 @@
       ctx.fillStyle = "#1a120c";
       ctx.fillRect(r.x - 10, layout.surfaceY - 6, 20, 5);
       ctx.fillStyle = "#e8a317";
-      ctx.fillRect(r.x - 10, layout.surfaceY - 6, 20 * (r.oil / RIG_CAP), 5);
+      ctx.fillRect(r.x - 10, layout.surfaceY - 6, 20 * (r.oil / rigCap()), 5);
       if (r.gush > 0) {
         ctx.fillStyle = "rgba(20,12,8,0.85)";
         ctx.beginPath();
@@ -1359,7 +2008,7 @@
 
     function drawTank(t) {
       drawSprite(sprites.silo, t.x, layout.surfaceY + 2, false);
-      const fill = t.oil / TANK_CAP;
+      const fill = t.oil / tankCap();
       ctx.save();
       ctx.beginPath();
       ctx.rect(t.x - 3, layout.surfaceY - 48, 6, 28);
@@ -1484,7 +2133,7 @@
         ctx.setLineDash([]);
         const plen = plan.len || dist(state.pipePreview.x1, state.pipePreview.y1, state.pipePreview.x2, state.pipePreview.y2);
         if (plen >= 14) {
-          const cost = plan.cost || Math.ceil(plen * PIPE_RATE);
+          const cost = plan.cost || Math.ceil(plen * pipeRate());
           const lx = clamp(plan.x2 + 12, 28, layout.worldW - 28);
           const ly = clamp(plan.y2 - 12, layout.surfaceY + 22, H - layout.tools - 12);
           ctx.fillStyle = "rgba(20,14,10,0.82)";
@@ -1510,7 +2159,7 @@
         ctx.fill();
       }
       for (const s of state.scans) {
-        ctx.strokeStyle = "rgba(243,210,122," + clamp(1 - s.r / 120, 0, 1) + ")";
+        ctx.strokeStyle = "rgba(243,210,122," + clamp(1 - s.r / scanMaxR(), 0, 1) + ")";
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
@@ -1562,7 +2211,7 @@
       ctx.translate(-camera.x, 0);
       drawSky();
       drawUnderground();
-      ctx.fillStyle = "#b08958";
+      ctx.fillStyle = palette().lip;
       ctx.fillRect(0, layout.surfaceY - 2, layout.worldW, 6);
       drawBuyer("left");
       drawBuyer("right");
@@ -1905,6 +2554,9 @@
 
     document.getElementById("mute").onclick = () => { unlockAudio(); audio.muted = !audio.muted; syncHud(); };
     document.getElementById("home").onclick = () => { location.href = "../index.html"; };
+    document.getElementById("tabMap").onclick = () => { unlockAudio(); showTown("map"); };
+    document.getElementById("tabShop").onclick = () => { unlockAudio(); showTown("shop"); };
+    document.getElementById("townTitleBtn").onclick = () => { showIntro(); };
     document.querySelectorAll(".tool").forEach(btn => {
       btn.onclick = () => {
         unlockAudio();
@@ -1931,7 +2583,7 @@
           soldBarrels: state.soldBarrels, pumpedBarrels: state.pumpedBarrels,
           rigs: state.rigs.map(r => ({ x: r.x, oil: r.oil })),
           tanks: state.tanks.map(t => ({ x: t.x, oil: t.oil })),
-          wagons: state.wagons.map(w => ({ x: w.x, oil: w.oil })),
+          wagons: state.wagons.map(w => ({ x: w.x, oil: w.oil, wait: w.wait })),
           pipes: state.pipes.length,
           pipeEnds: state.pipes.map(p => ({ x1: p.a.x, y1: p.a.y, x2: p.b.x, y2: p.b.y, aKind: p.a.kind, bKind: p.b.kind })),
           nodes: state.nodes.map(n => ({ x: n.x, y: n.y, kind: n.kind })),
@@ -1943,11 +2595,26 @@
           sellMode: state.sellMode, W, H, toolsTop: H - layout.tools,
           worldW: layout.worldW, cameraX: camera.x,
           minX: layout.minX, maxX: layout.maxX, leftX: layout.leftX, rightX: layout.rightX,
-          seed: state.seed, version: BUILD_VERSION, cashLeft: state.cash
+          seed: state.seed, version: BUILD_VERSION, cashLeft: state.cash,
+          playMode: state.playMode, plotId: state.plotId, startCash: state.startCash,
+          revenue: state.revenue, regionId: state.regionId,
+          mods: { pipeRate: pipeRate(), pumpRate: pumpRate(), rigCap: rigCap(), tankCap: tankCap(), wagonCap: wagonCap(), wagonSpeed: wagonSpeed(), scanMaxR: scanMaxR() }
         };
       },
-      start() { beginLevel(false); },
-      startSeed(seed) { state.seed = seed; beginLevel(true); },
+      getCampaign() { return campaign ? JSON.parse(JSON.stringify(campaign)) : loadCampaign(); },
+      start() { startQuickPlay(); },
+      startQuick() { startQuickPlay(); },
+      startCampaign() { startCampaign(); },
+      showTown(tab) { showTown(tab); },
+      leasePlot(id) { leasePlot(id); },
+      buyUpgrade(id) { buyUpgrade(id); },
+      endSeason() {
+        if (!state.started || state.ended) return;
+        state.seasonTime = monthLen() * seasonMonths();
+        showSummary();
+      },
+      resetCampaign() { clearCampaignSave(); showIntro(); },
+      startSeed(seed) { state.playMode = "quick"; state.plotProfile = null; state.seed = seed; beginLevel(true); },
       panTo(x) { camera.x = x; camera.vx = 0; clampCamera(); },
       setTool(tool) {
         state.tool = tool;
