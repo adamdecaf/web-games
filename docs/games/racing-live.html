@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Racing Live">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#07060f">
+  <meta name="theme-color" content="#0a0a0a">
   <meta name="format-detection" content="telephone=no">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>Racing Live</title>
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%2307060f'/%3E%3Crect y='118' width='180' height='62' fill='%23121828'/%3E%3Cpath d='M28 128 L48 86 H132 L152 128 Z' fill='%23ff3cac'/%3E%3Cpath d='M58 86 L72 64 H112 L128 86 Z' fill='%233cf0ff'/%3E%3Ccircle cx='58' cy='128' r='14' fill='%23111'/%3E%3Ccircle cx='122' cy='128' r='14' fill='%23111'/%3E%3Ccircle cx='58' cy='128' r='6' fill='%23ffd166'/%3E%3Ccircle cx='122' cy='128' r='6' fill='%23ffd166'/%3E%3Crect x='36' y='108' width='18' height='8' rx='2' fill='%23fff6b0'/%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23111111'/%3E%3Crect y='118' width='180' height='62' fill='%231a1a1a'/%3E%3Cpath d='M28 128 L48 86 H132 L152 128 Z' fill='%23c41212'/%3E%3Cpath d='M58 86 L72 64 H112 L128 86 Z' fill='%23222'/%3E%3Ccircle cx='58' cy='128' r='14' fill='%23111'/%3E%3Ccircle cx='122' cy='128' r='14' fill='%23111'/%3E%3C/svg%3E">
   <link rel="icon" href="../favicon.ico">
   <style>
     :root {
@@ -19,17 +19,14 @@
       --safe-bottom: env(safe-area-inset-bottom, 0px);
       --safe-left: env(safe-area-inset-left, 0px);
       --safe-right: env(safe-area-inset-right, 0px);
-      --bg: #07060f;
-      --panel: #12101c;
-      --card: #1a1730;
-      --ink: #f4f0ff;
-      --muted: #b7b0d4;
-      --cyan: #3cf0ff;
-      --mag: #ff3cac;
-      --gold: #ffd166;
-      --lime: #8dffb0;
-      --danger: #ff6b7a;
-      --line: rgba(60, 240, 255, 0.28);
+      --bg: #070707;
+      --ink: #f2f2f2;
+      --muted: #b7b7b7;
+      --green: #3dff4a;
+      --green-dim: #2ad63a;
+      --blue: #4aa3ff;
+      --red: #ff3b3b;
+      --line: rgba(255,255,255,0.14);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -39,7 +36,7 @@
       overflow: hidden;
       background: var(--bg);
       color: var(--ink);
-      font-family: "Avenir Next", "Segoe UI", sans-serif;
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
       overscroll-behavior: none;
       -webkit-user-select: none;
       user-select: none;
@@ -47,213 +44,324 @@
       -webkit-text-size-adjust: 100%;
       touch-action: manipulation;
     }
-    button, .tap { touch-action: manipulation; }
+    button, .tap, input { touch-action: manipulation; }
     #app {
       height: 100dvh;
       display: grid;
-      grid-template-rows: auto auto minmax(0, 1fr) auto;
-      padding:
-        var(--safe-top)
-        var(--safe-right)
-        0
-        var(--safe-left);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      padding: var(--safe-top) var(--safe-right) 0 var(--safe-left);
       max-width: 520px;
       margin: 0 auto;
       overflow: hidden;
+      background: #050505;
     }
     #hud {
-      padding: 6px 8px 4px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      background: linear-gradient(180deg, #100e1c, #0b0a14);
-      border-bottom: 1px solid var(--line);
+      background:
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.035) 0 1px, transparent 1px 3px),
+        repeating-linear-gradient(-45deg, rgba(0,0,0,0.35) 0 1px, transparent 1px 3px),
+        linear-gradient(180deg, #2c2c2c 0%, #141414 100%);
+      border-bottom: 1px solid #000;
+      padding: 6px 8px 7px;
     }
-    .hud-row { display: flex; gap: 5px; align-items: stretch; }
-    .pill {
-      background: rgba(18, 16, 32, 0.92);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 5px 8px;
-      min-height: 40px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      min-width: 0;
+    .hud-top {
+      display: grid;
+      grid-template-columns: 1.15fr 1.2fr 0.7fr;
+      gap: 6px;
+      align-items: start;
     }
-    .pill .k {
-      font-size: 9px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--muted);
-      white-space: nowrap;
-    }
-    .pill .v {
-      font-size: 14px;
+    .cash {
+      color: var(--green);
+      font-size: 22px;
       font-weight: 800;
-      line-height: 1.15;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.05;
+      letter-spacing: -0.02em;
     }
-    .grow { flex: 1; }
-    .xpbar, .tinybar {
-      height: 5px;
-      border-radius: 99px;
-      background: rgba(255,255,255,0.08);
-      overflow: hidden;
-      margin-top: 3px;
+    .cash-sub, .xp-sub, .lvl-sub, .res-timer, .res-label {
+      color: #d8d8d8;
+      font-size: 11px;
+      line-height: 1.2;
+      margin-top: 2px;
     }
-    .xpbar > i, .tinybar > i {
+    .xp-wrap { text-align: center; padding-top: 4px; }
+    .xpbar {
+      height: 10px;
+      border-radius: 2px;
+      background: #0b1a2c;
+      border: 1px solid #1d4f86;
+      overflow: hidden;
+    }
+    .xpbar > i {
       display: block;
       height: 100%;
       width: 0;
-      background: linear-gradient(90deg, var(--cyan), var(--mag));
+      background: linear-gradient(180deg, #7ec4ff, #1d74d6);
     }
-    #home, #spBadge, #repairBtn {
+    .lvl-wrap { text-align: right; }
+    #lvlBtn {
       appearance: none;
-      border: 1px solid var(--line);
-      background: #161326;
-      color: var(--ink);
-      border-radius: 12px;
-      font: inherit;
-      font-weight: 800;
-    }
-    #home { width: 44px; min-height: 44px; font-size: 18px; }
-    #spBadge {
-      min-width: 44px;
-      min-height: 44px;
-      padding: 0 8px;
-      display: none;
-      background: linear-gradient(180deg, #ffd166, #e0a325);
-      color: #1a1208;
-      border-color: #ffe7a3;
-    }
-    #spBadge.show { display: flex; flex-direction: column; align-items: center; justify-content: center; }
-    #spBadge small { font-size: 9px; letter-spacing: 0.06em; }
-    #repairBtn {
-      min-height: 40px;
-      padding: 0 8px;
-      font-size: 11px;
-      color: var(--gold);
-    }
-    #stageWrap {
-      position: relative;
-      height: 32dvh;
-      min-height: 210px;
-      max-height: 290px;
-      background: #05040c;
-    }
-    #stage {
-      display: block;
-      width: 100%;
-      height: 100%;
-      touch-action: none;
-    }
-    #nitroBtn {
-      position: absolute;
-      right: 10px;
-      top: 10px;
-      display: none;
-      min-width: 128px;
-      min-height: 44px;
       border: 0;
-      border-radius: 999px;
+      background: transparent;
+      color: #fff;
       font: inherit;
+      font-size: 26px;
       font-weight: 800;
-      letter-spacing: 0.08em;
-      color: #140814;
-      background: linear-gradient(90deg, #ffd166, #ff3cac);
-      box-shadow: 0 0 18px rgba(255, 60, 172, 0.55);
+      line-height: 1;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0;
     }
-    #nitroBtn.show { display: block; }
-    #nitroBtn.hot { background: linear-gradient(90deg, #8dffb0, #3cf0ff); }
-    #raceBanner {
-      position: absolute;
-      left: 8px; right: 148px; top: 18px;
-      display: none;
-      text-align: center;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--gold);
-      text-shadow: 0 0 10px rgba(255, 209, 102, 0.7);
-      pointer-events: none;
+    #lvlBtn.hot { color: #4aa3ff; }
+    .hud-res {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 4px;
+      margin-top: 6px;
     }
-    #raceBanner.show { display: block; }
+    .res {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 4px;
+      align-items: start;
+      min-height: 48px;
+    }
+    .res svg { width: 26px; height: 26px; display: block; margin-top: 2px; }
+    .res-val { font-size: 15px; font-weight: 800; line-height: 1.05; white-space: nowrap; }
+    .res-timer, .res-label { min-height: 13px; white-space: nowrap; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 3px 8px 0;
+      font-size: 10px;
+      color: rgba(255,255,255,0.38);
+    }
+    .topbar a { color: rgba(180,210,255,0.7); text-decoration: none; min-height: 22px; display: inline-flex; align-items: center; }
     #panel {
       min-height: 0;
       overflow: auto;
       -webkit-overflow-scrolling: touch;
-      padding: 8px 8px 10px;
+      padding-bottom: 28px;
       background:
-        radial-gradient(120% 50% at 50% 0%, rgba(255, 60, 172, 0.08), transparent 55%),
-        #090814;
+        linear-gradient(180deg, rgba(0,0,0,0.18), rgba(0,0,0,0.55)),
+        repeating-linear-gradient(90deg, #101010 0 18px, #0c0c0c 18px 36px);
     }
-    .subtabs, .districts {
+    #panel.racebg {
+      background:
+        linear-gradient(180deg, rgba(8,10,16,0.38), rgba(4,4,8,0.8)),
+        repeating-linear-gradient(180deg, transparent 0 16px, rgba(255, 206, 64, 0.42) 16px 24px, transparent 24px 40px),
+        linear-gradient(180deg, #243044 0%, #151b26 40%, #0a0c10 100%);
+      background-size: auto, 8px 100%, auto;
+      background-position: 0 0, 50% 0, 0 0;
+      background-repeat: no-repeat, repeat-y, no-repeat;
+    }
+    .subtabs {
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      padding-bottom: 8px;
+      gap: 0;
+      border-bottom: 1px solid #000;
+      background: linear-gradient(180deg, #2a2a2a, #161616);
     }
-    .chipbtn, .act, .navbtn, .mini {
+    .subtabs button {
+      flex: 1;
       appearance: none;
-      border: 1px solid var(--line);
-      background: #161326;
-      color: var(--ink);
-      border-radius: 12px;
+      border: 0;
+      border-right: 1px solid #000;
+      background: linear-gradient(180deg, #3a3a3a, #1c1c1c);
+      color: #ddd;
       font: inherit;
       font-weight: 700;
-    }
-    .chipbtn {
-      flex: 0 0 auto;
+      font-size: 13px;
       min-height: 44px;
-      padding: 0 12px;
-      font-size: 12px;
+      padding: 0 6px;
     }
-    .chipbtn.active, .navbtn.active {
-      background: linear-gradient(180deg, #3cf0ff, #1aa8c4);
-      color: #071018;
-      border-color: #9af7ff;
+    .subtabs button.active {
+      background: linear-gradient(180deg, #4a4a4a, #2a2a2a);
+      color: #fff;
+      box-shadow: inset 0 -2px 0 #4aa3ff;
     }
-    .card {
-      background: linear-gradient(180deg, #1d1933, #141226);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 14px;
-      padding: 10px;
-      margin-bottom: 8px;
-    }
-    .card.locked { opacity: 0.62; }
-    .row {
+    .headrow {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(0,0,0,0.35);
     }
-    .card h3 { margin: 0; font-size: 15px; }
-    .meta { color: var(--muted); font-size: 12px; line-height: 1.35; margin-top: 3px; }
-    .act {
-      min-width: 76px;
+    .headrow h2 { margin: 0; font-size: 16px; font-weight: 800; }
+    .headrow .upkeep { color: var(--red); }
+    .lockbar {
+      margin: 8px 10px 0;
+      padding: 8px 10px;
+      background: #0d2744;
+      border: 1px solid #1d4f86;
+      color: #9fd0ff;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .list-item {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) auto;
+      gap: 8px;
+      padding: 8px 8px 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      align-items: center;
+    }
+    .thumb {
+      width: 92px;
+      height: 62px;
+      overflow: hidden;
+      background: #111;
+      border: 1px solid #222;
+    }
+    .thumb svg { display: block; width: 100%; height: 100%; }
+    .item-name { font-size: 16px; font-weight: 800; line-height: 1.15; }
+    .item-meta { font-size: 12px; color: #e8e8e8; margin-top: 2px; line-height: 1.3; }
+    .item-meta .inc { color: var(--green); }
+    .item-meta .up { color: var(--red); }
+    .item-meta .note { color: #cfcfcf; font-style: italic; }
+    .buycol { text-align: right; min-width: 118px; }
+    .price { color: var(--green); font-weight: 800; font-size: 15px; }
+    .owned { color: #fff; font-size: 12px; margin: 2px 0 6px; }
+    .btnrow { display: flex; gap: 6px; justify-content: flex-end; }
+    .btn {
+      appearance: none;
+      border: 1px solid #0a3d86;
+      min-width: 54px;
       min-height: 44px;
       padding: 0 10px;
-      font-size: 13px;
-      background: linear-gradient(180deg, #ff3cac, #b51d78);
-      border-color: #ff8ad0;
-      color: white;
+      border-radius: 8px;
+      font: inherit;
+      font-weight: 800;
+      font-size: 14px;
+      color: #fff;
+      background: linear-gradient(180deg, #6eb6ff 0%, #2a86ea 42%, #0d5fbe 100%);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.45);
     }
-    .act.alt { background: #1b2740; border-color: var(--cyan); color: var(--cyan); }
-    .act.gold { background: linear-gradient(180deg, #ffd166, #d39a22); color: #1a1208; border-color: #ffe7a3; }
-    .act:disabled { opacity: 0.45; }
-    .mastery { display: flex; gap: 4px; margin-top: 6px; }
-    .mastery span {
+    .btn.sell {
+      border-color: #555;
+      background: linear-gradient(180deg, #9a9a9a 0%, #5a5a5a 48%, #3a3a3a 100%);
+      color: #f0f0f0;
+    }
+    .btn.grey {
+      border-color: #444;
+      background: linear-gradient(180deg, #6a6a6a, #3a3a3a);
+    }
+    .btn:disabled, .btn.sell:disabled {
+      opacity: 0.42;
+    }
+    .btn.wide { width: 100%; }
+    .parts-tabs { display: flex; }
+    .parts-tabs button {
       flex: 1;
-      height: 8px;
-      border-radius: 99px;
-      background: rgba(255,255,255,0.16);
-      border: 1px solid rgba(255,255,255,0.08);
+      min-height: 44px;
+      appearance: none;
+      border: 0;
+      border-right: 1px solid #000;
+      background: linear-gradient(180deg, #3a3a3a, #1a1a1a);
+      color: #ccc;
+      font: inherit;
+      font-weight: 800;
     }
-    .mastery span.on { background: linear-gradient(90deg, var(--gold), var(--mag)); }
+    .parts-tabs button.active {
+      background: linear-gradient(180deg, #5a5a5a, #2e2e2e);
+      color: #fff;
+    }
+    .part-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 8px;
+    }
+    .part-card {
+      background: linear-gradient(180deg, #1a1a1a, #0e0e0e);
+      border: 1px solid #2a2a2a;
+      min-height: 148px;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+    }
+    .part-card.locked { opacity: 0.5; }
+    .part-card h3 { margin: 0 0 4px; font-size: 13px; text-align: center; }
+    .part-mid {
+      display: grid;
+      grid-template-columns: 64px 1fr;
+      gap: 4px;
+      align-items: center;
+      flex: 1;
+    }
+    .part-mid svg { width: 64px; height: 52px; }
+    .statline { display: flex; align-items: center; gap: 4px; font-weight: 800; font-size: 13px; }
+    .dot {
+      width: 16px; height: 16px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 10px; color: #fff;
+    }
+    .dot.spd { background: #c41212; }
+    .dot.hnd { background: #1f9a32; }
+    .part-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+    }
+    .part-foot .price { font-size: 14px; }
+    .part-foot .cnt { font-weight: 800; }
+    .mini-sell {
+      min-height: 28px;
+      min-width: 44px;
+      font-size: 11px;
+      padding: 0 6px;
+    }
+    .race-table { width: 100%; border-collapse: collapse; }
+    .race-table th {
+      text-align: left;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      background: rgba(0,0,0,0.35);
+    }
+    .race-row {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr) 52px 78px;
+      gap: 6px;
+      align-items: center;
+      padding: 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.16);
+    }
+    .race-row .thumb { width: 78px; height: 48px; }
+    .rname {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #6eb6ff;
+      font: inherit;
+      font-weight: 800;
+      font-size: 16px;
+      text-align: left;
+      padding: 0;
+      min-height: 22px;
+    }
+    .rlvl { color: #fff; font-size: 13px; }
+    .crew-n { text-align: center; font-weight: 800; font-size: 18px; }
+    .banner {
+      margin: 8px;
+      padding: 10px;
+      border: 1px solid #1d4f86;
+      background: rgba(8, 22, 40, 0.92);
+    }
+    .banner.win { border-color: #1f9a32; background: rgba(8, 32, 14, 0.92); }
+    .banner.lose { border-color: #a32020; background: rgba(40, 8, 8, 0.92); }
+    .banner h3 { margin: 0 0 6px; font-size: 16px; }
+    .banner p { margin: 0 0 8px; font-size: 13px; line-height: 1.35; color: #eee; }
+    .card {
+      margin: 8px;
+      padding: 10px;
+      background: rgba(12,12,12,0.82);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .card h3 { margin: 0 0 6px; font-size: 16px; }
+    .meta { color: var(--muted); font-size: 12px; line-height: 1.35; }
     .statsgrid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -261,58 +369,60 @@
       margin-top: 8px;
     }
     .statsgrid div {
-      background: rgba(0,0,0,0.22);
-      border-radius: 10px;
+      background: rgba(255,255,255,0.04);
       padding: 7px 8px;
     }
-    .statsgrid span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+    .statsgrid span { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; }
     .statsgrid b { font-size: 15px; }
-    .section-title {
-      margin: 4px 2px 8px;
-      font-size: 12px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--cyan);
+    .mission {
+      padding: 10px 8px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .mission.locked { opacity: 0.55; }
+    .mastery { display: flex; gap: 4px; margin: 6px 0; }
+    .mastery span {
+      flex: 1; height: 8px; background: #222; border: 1px solid #333;
+    }
+    .mastery span.on { background: linear-gradient(90deg, #f0c040, #d48a12); }
+    .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .skillrow { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid #444;
+      background: #111;
+      color: #fff;
+      font: inherit;
+      font-weight: 700;
+      padding: 0 10px;
     }
     #nav {
       display: grid;
       grid-template-columns: repeat(5, 1fr);
-      gap: 4px;
-      padding: 6px 6px calc(6px + var(--safe-bottom));
-      background: #0c0b16;
-      border-top: 1px solid var(--line);
+      background:
+        repeating-linear-gradient(45deg, rgba(255,255,255,0.03) 0 1px, transparent 1px 3px),
+        linear-gradient(180deg, #2a2a2a, #111);
+      border-top: 1px solid #000;
+      padding: 4px 2px calc(4px + var(--safe-bottom));
     }
     .navbtn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: #cfcfcf;
       min-height: 52px;
+      font: inherit;
       font-size: 10px;
-      letter-spacing: 0.02em;
-      padding: 4px 2px;
+      font-weight: 700;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 2px;
+      padding: 2px;
     }
-    .navbtn b { font-size: 11px; }
-    #toast {
-      position: fixed;
-      left: 50%;
-      top: auto;
-      bottom: calc(70px + var(--safe-bottom));
-      transform: translateX(-50%);
-      z-index: 8;
-      display: none;
-      max-width: min(360px, calc(100% - 24px));
-      background: rgba(12, 10, 24, 0.94);
-      border: 1px solid var(--cyan);
-      color: var(--ink);
-      padding: 8px 12px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      pointer-events: none;
-    }
-    #toast.show { display: block; }
+    .navbtn svg { width: 26px; height: 22px; display: block; }
+    .navbtn.active { color: #6eb6ff; }
     #overlay {
       position: fixed;
       inset: 0;
@@ -321,219 +431,233 @@
       align-items: center;
       justify-content: center;
       padding: calc(18px + var(--safe-top)) 16px calc(18px + var(--safe-bottom));
-      background: rgba(4, 3, 10, 0.7);
+      background: rgba(0,0,0,0.72);
     }
     #overlay.show { display: flex; }
     .sheet {
       width: min(400px, 100%);
-      background: linear-gradient(180deg, #221a3a, #120f22);
-      border: 1px solid var(--line);
-      border-radius: 20px;
-      padding: 18px 16px 14px;
+      background: #161616;
+      border: 1px solid #444;
+      padding: 16px;
     }
-    .sheet h2 { margin: 0 0 8px; font-size: 24px; }
-    .sheet p { margin: 0 0 12px; color: var(--muted); line-height: 1.4; }
+    .sheet h2 { margin: 0 0 8px; }
+    .sheet p { margin: 0 0 12px; color: #ccc; line-height: 1.4; }
     .sheet-actions { display: flex; gap: 8px; }
-    .sheet-actions .act { flex: 1; }
-    #version {
-      position: fixed;
-      right: calc(8px + var(--safe-right));
-      bottom: calc(64px + var(--safe-bottom));
-      z-index: 4;
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      color: rgba(244, 240, 255, 0.38);
-      pointer-events: none;
-    }
-    .skillrow {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 8px;
-      align-items: center;
-    }
-    input[type="number"] {
-      width: 100%;
+    .sheet-actions .btn { flex: 1; }
+    .feed { margin: 8px; font-size: 12px; color: #ccc; }
+    .districts { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px; }
+    .chip {
+      appearance: none;
       min-height: 44px;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: #0d0c18;
-      color: var(--ink);
+      padding: 0 10px;
+      border: 1px solid #444;
+      background: #1a1a1a;
+      color: #eee;
       font: inherit;
       font-weight: 700;
-      padding: 0 10px;
+      font-size: 12px;
     }
+    .chip.active { background: #1d4f86; border-color: #4aa3ff; }
   </style>
 </head>
 <body>
   <div id="app">
-    <div id="hud">
-      <div class="hud-row">
-        <button id="home" type="button" aria-label="Back to games">⌂</button>
-        <div class="pill grow"><span class="k">Cash</span><span class="v" id="cashVal">$0</span></div>
-        <div class="pill grow">
-          <span class="k" id="lvlVal">Lv 1</span>
-          <span class="v" id="xpVal">0 XP</span>
-          <div class="xpbar"><i id="xpFill"></i></div>
+    <div>
+      <div id="hud">
+        <div class="hud-top">
+          <div>
+            <div class="cash" id="cashVal">$0</div>
+            <div class="cash-sub" id="incomeVal">+$0 in 60:00</div>
+          </div>
+          <div class="xp-wrap">
+            <div class="xpbar"><i id="xpFill"></i></div>
+            <div class="xp-sub" id="xpVal">Exp: 0/0</div>
+          </div>
+          <div class="lvl-wrap">
+            <button id="lvlBtn" type="button">1</button>
+            <div class="lvl-sub">Level</div>
+          </div>
         </div>
-        <button id="spBadge" type="button"><small>SP</small><span id="spVal">0</span></button>
+        <div class="hud-res">
+          <div class="res">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="7" width="15" height="19" rx="2" fill="#2b7de0"/><rect x="8" y="10" width="9" height="7" rx="1" fill="#d7ecff"/><path d="M20 11h5v3h2v9h-3v5h-3v-5h-1z" fill="#2b7de0"/><rect x="7" y="26" width="13" height="3" rx="1" fill="#1a4f96"/></svg>
+            <div><div class="res-val" id="fuelVal">0 / 0</div><div class="res-timer" id="fuelTimer"></div><div class="res-label">Fuel</div></div>
+          </div>
+          <div class="res">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 24 L18 13 L21 16 L10 27 Z" fill="#d9d9d9"/><path d="M17 7 L26 16 L22 20 L13 11 Z" fill="#e23b3b"/><circle cx="9" cy="25" r="3.2" fill="#cfcfcf"/><circle cx="23" cy="11" r="3.2" fill="#ff6b6b"/></svg>
+            <div><div class="res-val" id="intVal">0 / 0</div><div class="res-timer" id="intTimer"></div><div class="res-label">Integrity</div></div>
+          </div>
+          <div class="res">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 18 C6 9 26 9 26 18 V22 H6 Z" fill="#e08a1a"/><path d="M8 17 C10 10 22 10 24 17" fill="#f3c15a"/><rect x="11" y="17" width="10" height="5" rx="1" fill="#2a1a08"/><rect x="5" y="21" width="22" height="3" fill="#b86a10"/></svg>
+            <div><div class="res-val" id="focusVal">0 / 0</div><div class="res-timer" id="focusTimer"></div><div class="res-label">Focus</div></div>
+          </div>
+        </div>
       </div>
-      <div class="hud-row">
-        <div class="pill grow">
-          <span class="k">Energy <span id="energyTimer"></span></span>
-          <span class="v" id="energyVal">20/20</span>
-        </div>
-        <div class="pill grow">
-          <span class="k">Stamina <span id="staminaTimer"></span></span>
-          <span class="v" id="staminaVal">10/10</span>
-        </div>
-        <div class="pill grow">
-          <span class="k">Condition</span>
-          <span class="v" id="healthVal">100%</span>
-        </div>
-        <button id="repairBtn" type="button">Fix</button>
-      </div>
+      <div class="topbar"><a href="../index.html">‹ Games</a><span id="version">v2</span></div>
     </div>
-
-    <div id="stageWrap">
-      <canvas id="stage"></canvas>
-      <div id="raceBanner">Street Sprint</div>
-      <button id="nitroBtn" type="button">TAP NITRO</button>
-    </div>
-
     <div id="panel"></div>
-
     <nav id="nav">
-      <button class="navbtn active" data-tab="missions" type="button"><b>Missions</b></button>
-      <button class="navbtn" data-tab="race" type="button"><b>Race</b></button>
-      <button class="navbtn" data-tab="garage" type="button"><b>Garage</b></button>
-      <button class="navbtn" data-tab="crew" type="button"><b>Crew</b></button>
-      <button class="navbtn" data-tab="profile" type="button"><b>Profile</b></button>
+      <button class="navbtn active" data-tab="home" type="button">
+        <svg viewBox="0 0 32 24"><path d="M4 12 L16 3 L28 12 V22 H4 Z" fill="currentColor"/></svg>Home
+      </button>
+      <button class="navbtn" data-tab="street" type="button">
+        <svg viewBox="0 0 32 24"><path d="M4 20 C10 20 10 6 16 6 C22 6 22 20 28 20" fill="none" stroke="currentColor" stroke-width="3"/></svg>Street
+      </button>
+      <button class="navbtn" data-tab="race" type="button">
+        <svg viewBox="0 0 32 24"><path d="M6 4 v16 M26 4 v16" stroke="currentColor" stroke-width="2"/><path d="M6 5 h8 v6 H6z M14 5 h8 v6 h-8z" fill="currentColor"/><path d="M10 11 h8 v6 h-8z M18 11 h8 v6 h-8z" fill="currentColor" opacity=".55"/></svg>Race
+      </button>
+      <button class="navbtn" data-tab="cars" type="button">
+        <svg viewBox="0 0 32 24"><path d="M4 15 L8 9 H24 L28 15 V19 H4 Z" fill="currentColor"/><circle cx="10" cy="19" r="2.4" fill="#111"/><circle cx="22" cy="19" r="2.4" fill="#111"/></svg>Cars
+      </button>
+      <button class="navbtn" data-tab="recruit" type="button">
+        <svg viewBox="0 0 32 24"><circle cx="8" cy="8" r="3" fill="currentColor"/><circle cx="16" cy="7" r="3.4" fill="currentColor"/><circle cx="24" cy="8" r="3" fill="currentColor"/><path d="M3 20 c0-4 3-6 5-6 s5 2 5 6 M11 20 c0-5 3-7 5-7 s5 2 5 7 M21 20 c0-4 3-6 5-6 s5 2 5 6" fill="currentColor"/></svg>Recruit
+      </button>
     </nav>
   </div>
-
-  <div id="toast"></div>
-  <div id="version">v1</div>
   <div id="overlay"><div class="sheet" id="sheet"></div></div>
 
   <script>
   (() => {
     "use strict";
 
-    const SAVE_KEY = "racing_live_save_v1";
-    const BUILD_VERSION = "v1";
-    const ENERGY_REGEN_MS = 180000;
-    const STAMINA_REGEN_MS = 240000;
-    const HEALTH_REGEN_MS = 20000;
-    const INCOME_CAP_MS = 12 * 60 * 60 * 1000;
-    const RACE_MS = 2500;
+    const SAVE_KEY = "racing_live_save_v2";
+    const SAVE_KEY_V1 = "racing_live_save_v1";
+    const BUILD_VERSION = "v2";
+    const INCOME_CYCLE_MS = 60 * 60 * 1000;
+    const FUEL_REGEN_MS = 5 * 60 * 1000;
+    const FUEL_REGEN_AMT = 10;
+    const GAS_REGEN_MS = 4 * 60 * 1000;
+    const GAS_REGEN_AMT = 2;
+    const INTEGRITY_REGEN_MS = 3 * 60 * 1000;
+    const FOCUS_REGEN_MS = 2 * 60 * 1000;
+    const MIN_RACE_INTEGRITY = 20;
+    const SELL_RATE = 0.5;
+
+    const PROPS = [
+      { id: "foodcart", name: "Street Food Cart", cost: 800, income: 25, unlock: 1 },
+      { id: "tireshop", name: "Tire Repair Shop", cost: 2400, income: 55, unlock: 1 },
+      { id: "detail", name: "Detailing Bay", cost: 6500, income: 90, unlock: 2 },
+      { id: "bodyshop", name: "Auto Body Shop", cost: 12000, income: 140, unlock: 3 },
+      { id: "tuning", name: "Tuning Garage", cost: 28000, income: 220, unlock: 4 },
+      { id: "diner", name: "24/7 Diner", cost: 55000, income: 350, unlock: 5 },
+      { id: "carwash", name: "Car Wash Service", cost: 175000, income: 1000, unlock: 8 },
+      { id: "gas", name: "Premium Brand Gas Station", cost: 250000, income: 0, unlock: 9, fuelBoost: true, maxOwn: 1, note: "Fuel: +2 Fuel every 4 min", limit: "(Limited to Own 1)" },
+      { id: "garage", name: "Parking Garage", cost: 330000, income: 1500, unlock: 12 },
+      { id: "dyno", name: "Dyno Testing Lab", cost: 1100000, income: 4800, unlock: 18 },
+      { id: "import", name: "Import Dealership", cost: 8500000, income: 28000, unlock: 28 },
+      { id: "speedway", name: "Private Speedway", cost: 12500000, income: 32000, unlock: 36 }
+    ];
 
     const CARS = [
-      { id: "civic", name: "Civic Hatch", cost: 0, atk: 10, def: 8, spd: 42, hp: 90, color: "#3cf0ff", accent: "#9af7ff", body: "hatch" },
-      { id: "sx240", name: "240SX Drift", cost: 2400, atk: 16, def: 12, spd: 54, hp: 110, color: "#ff3cac", accent: "#ffd166", body: "coupe" },
-      { id: "wrx", name: "WRX Rally", cost: 6800, atk: 24, def: 20, spd: 62, hp: 130, color: "#4d7cff", accent: "#ffd166", body: "sedan" },
-      { id: "supra", name: "Supra Turbo", cost: 18000, atk: 36, def: 28, spd: 74, hp: 150, color: "#ff8a3c", accent: "#fff1b0", body: "coupe" },
-      { id: "skyline", name: "Skyline GT", cost: 42000, atk: 50, def: 40, spd: 84, hp: 170, color: "#7a5cff", accent: "#3cf0ff", body: "gt" },
-      { id: "viper", name: "Viper Coupe", cost: 98000, atk: 70, def: 54, spd: 94, hp: 190, color: "#ff3355", accent: "#ffd166", body: "viper" },
-      { id: "nsx", name: "NSX Track", cost: 185000, atk: 92, def: 76, spd: 104, hp: 210, color: "#f2f4ff", accent: "#ff3cac", body: "nsx" },
-      { id: "apex", name: "Apex Hypercar", cost: 420000, atk: 132, def: 112, spd: 122, hp: 240, color: "#8dffb0", accent: "#3cf0ff", body: "hyper" }
+      { id: "civic", name: "Civic Hatch", cost: 1500, speed: 18, handling: 16, upkeep: 0, unlock: 1, color: "#d9d9d9", body: "hatch" },
+      { id: "sx240", name: "240SX Coupe", cost: 8000, speed: 28, handling: 22, upkeep: 40, unlock: 2, color: "#2f6bff", body: "coupe" },
+      { id: "wrx", name: "WRX STI", cost: 22000, speed: 38, handling: 32, upkeep: 90, unlock: 4, color: "#1d4ed8", body: "sedan" },
+      { id: "supra", name: "Supra Turbo", cost: 48000, speed: 48, handling: 40, upkeep: 180, unlock: 6, color: "#f59e0b", body: "coupe" },
+      { id: "skyline", name: "Skyline GT-R", cost: 95000, speed: 58, handling: 52, upkeep: 320, unlock: 8, color: "#6d28d9", body: "gt" },
+      { id: "z06", name: "Corvette Z06", cost: 160000, speed: 64, handling: 55, upkeep: 500, unlock: 10, color: "#facc15", body: "vette" },
+      { id: "gt3", name: "Porsche 911 GT3", cost: 280000, speed: 70, handling: 68, upkeep: 800, unlock: 12, color: "#e5e7eb", body: "porsche" },
+      { id: "fordgt", name: "Ford GT", cost: 520000, speed: 74, handling: 60, upkeep: 1400, unlock: 14, color: "#2563eb", body: "gt" },
+      { id: "enzo", name: "Ferrari Enzo", cost: 1000000, speed: 79, handling: 63, upkeep: 9000, unlock: 16, color: "#dc2626", body: "hyper" },
+      { id: "reventon", name: "Lamborghini Reventon", cost: 4500000, speed: 145, handling: 135, upkeep: 40000, unlock: 22, color: "#6b7280", body: "lambo" },
+      { id: "veyron", name: "Bugatti Veyron", cost: 7200000, speed: 190, handling: 150, upkeep: 75000, unlock: 28, color: "#7f1d1d", body: "veyron" }
     ];
 
     const PARTS = [
-      { id: "intake", name: "Cold Air Intake", cost: 380, atk: 4, def: 0, spd: 1 },
-      { id: "turbo", name: "Twin Turbo", cost: 1900, atk: 9, def: 1, spd: 4 },
-      { id: "ecu", name: "ECU Flash", cost: 3400, atk: 12, def: 0, spd: 2 },
-      { id: "slicks", name: "Slick Tires", cost: 2500, atk: 2, def: 3, spd: 8 },
-      { id: "aero", name: "Carbon Aero", cost: 5200, atk: 3, def: 10, spd: 3 },
-      { id: "cage", name: "Roll Cage", cost: 1400, atk: 0, def: 9, spd: 0 },
-      { id: "nitro", name: "Nitrous Kit", cost: 8600, atk: 16, def: 2, spd: 6 }
-    ];
-
-    const PROPS = [
-      { id: "tireshop", name: "Tire Shop", cost: 800, rate: 10 },
-      { id: "tuning", name: "Tuning Garage", cost: 3600, rate: 32 },
-      { id: "diner", name: "Midnight Diner", cost: 12500, rate: 90 },
-      { id: "dyno", name: "Dyno Lab", cost: 36000, rate: 220 },
-      { id: "track", name: "Underground Track", cost: 92000, rate: 520 },
-      { id: "import", name: "Import Dealership", cost: 230000, rate: 1200 }
-    ];
-
-    const CREW = [
-      { id: "nico", name: "Nico Voss", role: "Lookout", cost: 350, unlock: null },
-      { id: "rae", name: "Rae Kim", role: "Tuner", cost: 1100, unlock: null },
-      { id: "jax", name: "Jax Moreno", role: "Wheelman", cost: 2800, unlock: null },
-      { id: "suki", name: "Suki Alvarez", role: "Fixer", cost: 6400, unlock: null },
-      { id: "dez", name: "Dez Park", role: "Scout", cost: 14000, unlock: null },
-      { id: "mira", name: "Mira Chen", role: "Eastside Ace", cost: 0, unlock: "eastside" },
-      { id: "omar", name: "Omar Hale", role: "Dock Boss", cost: 0, unlock: "harbor" },
-      { id: "knox", name: "Knox Rivera", role: "Night Mayor", cost: 0, unlock: "syndicate" }
+      { id: "intake", name: "Cold Air Intake", cat: "perf", cost: 300, speed: 1, handling: 0, upkeep: 0, unlock: 1, art: "intake" },
+      { id: "turbo1", name: "Stage I Turbo Kit", cat: "perf", cost: 800, speed: 2, handling: 0, upkeep: 2, unlock: 1, art: "turbo", group: "turbo" },
+      { id: "exhaust", name: "Dual Exhaust", cat: "perf", cost: 1200, speed: 2, handling: 1, upkeep: 2, unlock: 1, art: "exhaust", group: "exhaust" },
+      { id: "manifold", name: "Intake Manifold", cat: "perf", cost: 1800, speed: 2, handling: 2, upkeep: 3, unlock: 1, art: "manifold" },
+      { id: "super2", name: "Stage II Supercharger", cat: "perf", cost: 4500, speed: 4, handling: 1, upkeep: 8, unlock: 8, art: "turbo", group: "turbo" },
+      { id: "pexhaust", name: "Performance Exhaust", cat: "perf", cost: 6200, speed: 4, handling: 2, upkeep: 10, unlock: 12, art: "exhaust", group: "exhaust" },
+      { id: "turbo3", name: "Stage III Twin Turbo", cat: "perf", cost: 14000, speed: 7, handling: 2, upkeep: 22, unlock: 15, art: "turbo", group: "turbo" },
+      { id: "coilovers", name: "Coilover Suspension", cat: "handle", cost: 700, speed: 0, handling: 2, upkeep: 1, unlock: 1, art: "coil" },
+      { id: "brakes", name: "Carbon Brakes", cat: "handle", cost: 1100, speed: 0, handling: 2, upkeep: 2, unlock: 1, art: "brake" },
+      { id: "slicks", name: "Slick Tires", cat: "handle", cost: 1600, speed: 1, handling: 3, upkeep: 3, unlock: 3, art: "tire" },
+      { id: "spoiler", name: "Front Spoiler", cat: "handle", cost: 900, speed: 0, handling: 1, upkeep: 0, unlock: 2, art: "spoiler" },
+      { id: "rotors", name: "Upgraded Rotors", cat: "handle", cost: 500, speed: 0, handling: 1, upkeep: 0, unlock: 1, art: "brake" },
+      { id: "wing", name: "Rear Wing", cat: "handle", cost: 5400, speed: 1, handling: 4, upkeep: 9, unlock: 10, art: "spoiler" },
+      { id: "nitrous", name: "Nitrous System", cat: "extra", cost: 2400, speed: 3, handling: 0, upkeep: 6, unlock: 4, art: "nitro" },
+      { id: "ecu", name: "ECU Tune", cat: "extra", cost: 2100, speed: 2, handling: 1, upkeep: 4, unlock: 3, art: "ecu" },
+      { id: "cage", name: "Roll Cage", cat: "extra", cost: 1500, speed: 0, handling: 2, upkeep: 2, unlock: 2, art: "cage" },
+      { id: "glass", name: "Bullet-Proof Windshield", cat: "extra", cost: 800, speed: 0, handling: 1, upkeep: 0, unlock: 1, art: "glass" },
+      { id: "muffler", name: "Twin Tipped Muffler", cat: "extra", cost: 650, speed: 1, handling: 0, upkeep: 0, unlock: 1, art: "exhaust" },
+      { id: "weight", name: "Weight Reduction Kit", cat: "extra", cost: 9800, speed: 3, handling: 3, upkeep: 16, unlock: 15, art: "cage" }
     ];
 
     const DISTRICTS = [
-      { id: "eastside", name: "Eastside Strip", missions: [
-        { id: "es1", name: "Night Cruise", energy: 2, cash: 95, xp: 12, power: 16 },
-        { id: "es2", name: "Stoplight Dash", energy: 2, cash: 130, xp: 16, power: 20 },
-        { id: "es3", name: "Alley Cut", energy: 3, cash: 180, xp: 20, power: 26 },
-        { id: "es4", name: "Pink Slip Warmup", energy: 3, cash: 240, xp: 26, power: 32, reqCar: "sx240" },
-        { id: "es5", name: "Strip King", energy: 4, cash: 380, xp: 36, power: 40, boss: true }
+      { id: "eastside", name: "Eastside Strip", unlock: 1, missions: [
+        { id: "es1", name: "Night Cruise", fuel: 8, cash: 120, xp: 8 },
+        { id: "es2", name: "Stoplight Dash", fuel: 10, cash: 180, xp: 10 },
+        { id: "es3", name: "Alley Cut", fuel: 12, cash: 240, xp: 12, reqCar: "sx240" },
+        { id: "es4", name: "Pink Slip Warmup", fuel: 14, cash: 320, xp: 14, reqPart: "intake" }
       ]},
-      { id: "harbor", name: "Harbor Docks", missions: [
-        { id: "hd1", name: "Container Run", energy: 3, cash: 280, xp: 28, power: 44 },
-        { id: "hd2", name: "Crane Gap", energy: 3, cash: 340, xp: 32, power: 50, reqCar: "wrx" },
-        { id: "hd3", name: "Fog Line", energy: 4, cash: 420, xp: 38, power: 58 },
-        { id: "hd4", name: "Smuggler's Pier", energy: 4, cash: 520, xp: 44, power: 66 },
-        { id: "hd5", name: "Harbor Warden", energy: 5, cash: 760, xp: 58, power: 76, boss: true }
+      { id: "harbor", name: "Harbor Docks", unlock: 4, missions: [
+        { id: "hd1", name: "Container Run", fuel: 16, cash: 420, xp: 16 },
+        { id: "hd2", name: "Crane Gap", fuel: 18, cash: 540, xp: 18, reqCar: "wrx" },
+        { id: "hd3", name: "Fog Line", fuel: 20, cash: 680, xp: 20, reqPart: "turbo1" }
       ]},
-      { id: "downtown", name: "Downtown Expressway", missions: [
-        { id: "dt1", name: "Tunnel Burst", energy: 4, cash: 640, xp: 50, power: 84, reqCar: "supra" },
-        { id: "dt2", name: "Skybridge", energy: 4, cash: 760, xp: 56, power: 94 },
-        { id: "dt3", name: "Gridlock King", energy: 5, cash: 920, xp: 64, power: 108 },
-        { id: "dt4", name: "Express Boss", energy: 6, cash: 1280, xp: 80, power: 124, boss: true }
+      { id: "downtown", name: "Downtown Expressway", unlock: 8, missions: [
+        { id: "dt1", name: "Tunnel Burst", fuel: 22, cash: 900, xp: 24, reqCar: "supra" },
+        { id: "dt2", name: "Skybridge", fuel: 24, cash: 1100, xp: 26 },
+        { id: "dt3", name: "Gridlock King", fuel: 28, cash: 1450, xp: 30, reqPart: "slicks" }
       ]},
-      { id: "canyon", name: "Midnight Canyon", missions: [
-        { id: "cn1", name: "Hairpin Drop", energy: 5, cash: 1400, xp: 78, power: 138, reqCar: "skyline" },
-        { id: "cn2", name: "Ridge Lights", energy: 5, cash: 1680, xp: 88, power: 154 },
-        { id: "cn3", name: "Cliffside Draft", energy: 6, cash: 1980, xp: 98, power: 172 },
-        { id: "cn4", name: "Canyon Phantom", energy: 6, cash: 2600, xp: 120, power: 196, boss: true }
+      { id: "canyon", name: "Midnight Canyon", unlock: 12, missions: [
+        { id: "cn1", name: "Hairpin Drop", fuel: 30, cash: 1900, xp: 34, reqCar: "skyline" },
+        { id: "cn2", name: "Ridge Lights", fuel: 32, cash: 2300, xp: 38 },
+        { id: "cn3", name: "Cliffside Draft", fuel: 36, cash: 2800, xp: 42, reqPart: "coilovers" }
       ]},
-      { id: "syndicate", name: "Syndicate Circuit", missions: [
-        { id: "sy1", name: "Velvet Rope", energy: 6, cash: 2800, xp: 120, power: 214, reqCar: "viper" },
-        { id: "sy2", name: "Crown Lap", energy: 6, cash: 3400, xp: 136, power: 240 },
-        { id: "sy3", name: "Black Card", energy: 7, cash: 4100, xp: 154, power: 270, reqCar: "nsx" },
-        { id: "sy4", name: "Syndicate Chair", energy: 8, cash: 6200, xp: 200, power: 310, boss: true }
+      { id: "syndicate", name: "Syndicate Circuit", unlock: 16, missions: [
+        { id: "sy1", name: "Velvet Rope", fuel: 40, cash: 4200, xp: 48, reqCar: "enzo" },
+        { id: "sy2", name: "Crown Lap", fuel: 44, cash: 5100, xp: 54 },
+        { id: "sy3", name: "Black Card", fuel: 50, cash: 6800, xp: 62, reqPart: "nitrous" }
       ]}
     ];
 
-    const RIVAL_NAMES = ["Vex", "Nova", "Rook", "Ivy", "Kane", "Lux", "Ash", "Zero", "Nyx", "Jett"];
-    const RIVAL_CARS = ["Civic Hatch", "240SX Drift", "WRX Rally", "Supra Turbo", "Skyline GT", "Viper Coupe"];
-    const RANKS = ["Lot Kid", "Street Rookie", "Night Runner", "District Ace", "Crew Captain", "City Legend", "Syndicate Ghost"];
+    const RIVAL_NAMES = ["Boogie", "Frankilin89", "Kquick", "Ranel", "Wolverine", "Nightowl", "ApexKid", "DriftQueen"];
+    const HIRE_NAMES = ["Nico", "Rae", "Jax", "Suki", "Dez", "Mira", "Omar", "Knox", "Ivy", "Kane"];
 
-    const canvas = document.getElementById("stage");
-    const ctx = canvas.getContext("2d");
     const panel = document.getElementById("panel");
-    const toastEl = document.getElementById("toast");
     const overlay = document.getElementById("overlay");
     const sheet = document.getElementById("sheet");
-    const nitroBtn = document.getElementById("nitroBtn");
-    const raceBanner = document.getElementById("raceBanner");
 
-    let W = 390, H = 270, dpr = 1;
-    let tab = "missions";
-    let garageTab = "cars";
+    let tab = "home";
+    let homeSub = "overview";
+    let streetSub = "jobs";
+    let raceSub = "rivals";
+    let carsView = "cars";
+    let partCat = "perf";
     let districtId = "eastside";
-    let toastTimer = 0;
-    let busy = false;
-    let race = null;
-    let rain = [];
-    let stars = [];
-    let lastFrame = performance.now();
-    let hudAcc = 0;
+    let banner = null;
+    let hudTimer = 0;
 
     function now() { return Date.now(); }
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-    function money(n) { return "$" + Math.floor(n).toLocaleString(); }
+    function money(n) {
+      const v = Math.floor(n);
+      const sign = v < 0 ? "-" : "";
+      const abs = Math.abs(v);
+      if (abs >= 1000000) {
+        const m = abs / 1000000;
+        return sign + "$" + m.toFixed(1).replace(/\.0$/, "") + " mil";
+      }
+      return sign + "$" + abs.toLocaleString();
+    }
+    function moneyFull(n) { return (n < 0 ? "-$" : "$") + Math.abs(Math.floor(n)).toLocaleString(); }
     function carById(id) { return CARS.find(c => c.id === id); }
     function partById(id) { return PARTS.find(p => p.id === id); }
-    function xpNeed(level) { return 40 + level * 28; }
+    function propById(id) { return PROPS.find(p => p.id === id); }
+    function xpNeed(level) { return Math.round(95 + level * 87); }
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function fmtMs(ms) {
+      const s = Math.max(0, Math.ceil(ms / 1000));
+      const m = Math.floor(s / 60);
+      return m + ":" + pad(s % 60);
+    }
+    function fmtCycle(ms) {
+      const s = Math.max(0, Math.ceil(ms / 1000));
+      const m = Math.floor(s / 60);
+      return pad(m) + ":" + pad(s % 60);
+    }
 
     function defaultState() {
       const t = now();
@@ -543,89 +667,160 @@
         xp: 0,
         level: 1,
         skillPoints: 0,
-        energy: 20,
-        stamina: 10,
-        health: 100,
-        energyTs: t,
-        staminaTs: t,
-        healthTs: t,
+        fuel: 100,
+        integrity: 100,
+        focus: 5,
+        fuelTs: t,
+        gasTs: t,
+        integrityTs: t,
+        focusTs: t,
+        incomeTs: t,
         lastTick: t,
-        skills: { energy: 0, stamina: 0, attack: 0, defense: 0, repair: 0 },
-        cars: ["civic"],
-        activeCar: "civic",
+        skills: { fuel: 0, integrity: 0, focus: 0, speed: 1, handling: 1 },
+        cars: { civic: 1 },
         parts: {},
         props: {},
-        incomeBank: 0,
-        incomeTs: t,
-        crew: ["you"],
+        crewSize: 1,
+        crewNames: ["You"],
         missions: {},
         wins: 0,
         losses: 0,
-        streak: 0,
-        bestStreak: 0,
-        bosses: {},
-        rivalSeed: t % 100000,
+        rivalSeed: (t % 100000) || 17,
+        payback: [],
+        crewCode: makeCode(t),
+        lastInvite: 0,
+        feed: [],
         version: BUILD_VERSION
       };
     }
 
-    let state = loadState();
+    function makeCode(seed) {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let n = Math.abs(seed) || 1;
+      let out = "";
+      for (let i = 0; i < 5; i++) { n = (n * 33 + 17) % 100000; out += chars[n % chars.length]; }
+      return out;
+    }
 
-    function maxEnergy() { return 20 + state.skills.energy * 2; }
-    function maxStamina() { return 10 + state.skills.stamina; }
-    function maxHealth() { return 100 + state.skills.repair * 8; }
-    function crewSize() { return state.crew.length; }
+    function migrateV1(data) {
+      const s = defaultState();
+      s.cash = data.cash || s.cash;
+      s.bank = data.bank || 0;
+      s.xp = data.xp || 0;
+      s.level = data.level || 1;
+      s.skillPoints = data.skillPoints || 0;
+      s.fuel = data.energy != null ? Math.min(100 + (s.level * 2), Math.max(20, data.energy * 5)) : s.fuel;
+      s.focus = data.stamina != null ? Math.min(5, data.stamina) : s.focus;
+      s.integrity = data.health != null ? clamp(Math.round(data.health), 1, 100) : s.integrity;
+      if (Array.isArray(data.cars)) {
+        s.cars = { civic: 1 };
+        data.cars.forEach(id => {
+          const map = { civic: "civic", sx240: "sx240", wrx: "wrx", supra: "supra", skyline: "skyline", viper: "z06", nsx: "gt3", apex: "fordgt" };
+          const nid = map[id] || id;
+          if (carById(nid)) s.cars[nid] = (s.cars[nid] || 0) + (id === "civic" ? 0 : 1);
+        });
+        if (!s.cars.civic) s.cars.civic = 1;
+      }
+      s.parts = data.parts || {};
+      if (data.props) {
+        const pmap = { tireshop: "tireshop", tuning: "tuning", diner: "diner", dyno: "dyno", track: "speedway", import: "import" };
+        Object.keys(data.props).forEach(k => {
+          const nid = pmap[k] || k;
+          if (propById(nid)) s.props[nid] = data.props[k];
+        });
+      }
+      s.crewSize = Array.isArray(data.crew) ? Math.max(1, data.crew.length) : 1;
+      s.wins = data.wins || 0;
+      s.losses = data.losses || 0;
+      s.missions = data.missions || {};
+      return s;
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return defaultState();
-        const data = JSON.parse(raw);
-        const base = defaultState();
-        const merged = Object.assign(base, data);
-        merged.skills = Object.assign(base.skills, data.skills || {});
-        merged.parts = data.parts || {};
-        merged.props = data.props || {};
-        merged.missions = data.missions || {};
-        merged.bosses = data.bosses || {};
-        merged.cars = Array.isArray(data.cars) && data.cars.length ? data.cars : ["civic"];
-        merged.crew = Array.isArray(data.crew) && data.crew.length ? data.crew : ["you"];
-        if (!merged.cars.includes("civic")) merged.cars.unshift("civic");
-        if (!merged.crew.includes("you")) merged.crew.unshift("you");
-        return merged;
+        if (raw) {
+          const data = JSON.parse(raw);
+          const base = defaultState();
+          const merged = Object.assign(base, data);
+          merged.skills = Object.assign(base.skills, data.skills || {});
+          merged.cars = Object.assign({ civic: 1 }, data.cars || {});
+          merged.parts = data.parts || {};
+          merged.props = data.props || {};
+          merged.missions = data.missions || {};
+          merged.payback = Array.isArray(data.payback) ? data.payback : [];
+          merged.crewNames = Array.isArray(data.crewNames) && data.crewNames.length ? data.crewNames : ["You"];
+          merged.feed = Array.isArray(data.feed) ? data.feed.slice(0, 8) : [];
+          if (!merged.cars.civic) merged.cars.civic = 1;
+          if (!merged.crewSize) merged.crewSize = 1;
+          return merged;
+        }
+        const v1 = localStorage.getItem(SAVE_KEY_V1);
+        if (v1) return migrateV1(JSON.parse(v1));
+        return defaultState();
       } catch (err) {
         return defaultState();
       }
     }
 
-    function applyOffline(s) {
-      const t = now();
-      const elapsed = Math.max(0, t - (s.lastTick || t));
-      regenPool(s, "energy", "energyTs", maxEnergyFor(s), ENERGY_REGEN_MS, t);
-      regenPool(s, "stamina", "staminaTs", maxStaminaFor(s), STAMINA_REGEN_MS, t);
-      regenPool(s, "health", "healthTs", maxHealthFor(s), HEALTH_REGEN_MS, t);
-      const incomeElapsed = Math.min(INCOME_CAP_MS, Math.max(0, t - (s.incomeTs || t)));
-      s.incomeBank += incomeRateFor(s) * (incomeElapsed / 60000);
-      s.incomeTs = t;
-      s.lastTick = t;
-      s.energy = clamp(s.energy, 0, maxEnergyFor(s));
-      s.stamina = clamp(s.stamina, 0, maxStaminaFor(s));
-      s.health = clamp(s.health, 1, maxHealthFor(s));
-      void elapsed;
+    let state = loadState();
+
+    function maxFuel() { return 100 + state.skills.fuel * 10; }
+    function maxIntegrity() { return 100 + state.skills.integrity * 10; }
+    function maxFocus() { return 5 + state.skills.focus; }
+    function ownedCars() { return CARS.reduce((n, c) => n + (state.cars[c.id] || 0), 0); }
+    function usableCrew() { return Math.max(1, Math.min(state.crewSize, ownedCars(), 5 * state.level)); }
+
+    function nextPropCost(p) {
+      const owned = state.props[p.id] || 0;
+      return Math.round(p.cost * (1 + 0.1 * owned));
     }
 
-    function maxEnergyFor(s) { return 20 + (s.skills.energy || 0) * 2; }
-    function maxStaminaFor(s) { return 10 + (s.skills.stamina || 0); }
-    function maxHealthFor(s) { return 100 + (s.skills.repair || 0) * 8; }
+    function propertyIncome() {
+      return PROPS.reduce((sum, p) => sum + (state.props[p.id] || 0) * (p.income || 0), 0);
+    }
+    function totalUpkeep() {
+      let u = 0;
+      CARS.forEach(c => { u += (state.cars[c.id] || 0) * c.upkeep; });
+      PARTS.forEach(p => { u += (state.parts[p.id] || 0) * p.upkeep; });
+      return u;
+    }
+    function netIncome() { return propertyIncome() - totalUpkeep(); }
 
-    function regenPool(s, key, tsKey, max, interval, t) {
-      if (s[key] >= max) { s[tsKey] = t; return; }
-      const gained = Math.floor((t - (s[tsKey] || t)) / interval);
+    function regenChunk(key, tsKey, max, interval, amount, t) {
+      if (state[key] >= max) { state[tsKey] = t; return; }
+      const gained = Math.floor((t - (state[tsKey] || t)) / interval);
       if (gained > 0) {
-        s[key] = Math.min(max, s[key] + gained);
-        s[tsKey] = (s[tsKey] || t) + gained * interval;
-        if (s[key] >= max) s[tsKey] = t;
+        state[key] = Math.min(max, state[key] + gained * amount);
+        state[tsKey] = (state[tsKey] || t) + gained * interval;
+        if (state[key] >= max) state[tsKey] = t;
       }
+    }
+
+    function applyIncomeCycles(t) {
+      let elapsed = Math.max(0, t - (state.incomeTs || t));
+      const cycles = Math.floor(elapsed / INCOME_CYCLE_MS);
+      if (cycles > 0) {
+        const net = netIncome();
+        for (let i = 0; i < cycles; i++) {
+          state.cash = Math.max(0, state.cash + net);
+        }
+        state.incomeTs = (state.incomeTs || t) + cycles * INCOME_CYCLE_MS;
+      }
+    }
+
+    function tick() {
+      const t = now();
+      regenChunk("fuel", "fuelTs", maxFuel(), FUEL_REGEN_MS, FUEL_REGEN_AMT, t);
+      if ((state.props.gas || 0) > 0) regenChunk("fuel", "gasTs", maxFuel(), GAS_REGEN_MS, GAS_REGEN_AMT, t);
+      else state.gasTs = t;
+      regenChunk("integrity", "integrityTs", maxIntegrity(), INTEGRITY_REGEN_MS, 1, t);
+      regenChunk("focus", "focusTs", maxFocus(), FOCUS_REGEN_MS, 1, t);
+      applyIncomeCycles(t);
+      state.fuel = clamp(state.fuel, 0, maxFuel());
+      state.integrity = clamp(state.integrity, 0, maxIntegrity());
+      state.focus = clamp(state.focus, 0, maxFocus());
+      state.lastTick = t;
     }
 
     function save() {
@@ -633,64 +828,24 @@
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (err) {}
     }
 
-    function incomeRateFor(s) {
-      return PROPS.reduce((sum, p) => sum + (s.props[p.id] || 0) * p.rate, 0);
-    }
-    function incomeRate() { return incomeRateFor(state); }
-
-    function ownedCarStats() {
-      return state.cars.map(carById).filter(Boolean).sort((a, b) => scoreCar(b) - scoreCar(a));
-    }
-    function scoreCar(c) { return c.atk * 1.2 + c.def + c.spd * 0.25; }
-    function equippedCars() { return ownedCarStats().slice(0, crewSize()); }
-    function ownedPartList() {
-      const list = [];
-      PARTS.forEach(p => {
-        const n = state.parts[p.id] || 0;
-        for (let i = 0; i < n; i++) list.push(p);
-      });
-      return list.sort((a, b) => (b.atk + b.def + b.spd) - (a.atk + a.def + a.spd));
-    }
-    function equippedParts() { return ownedPartList().slice(0, crewSize()); }
-
-    function raceStats() {
-      const cars = equippedCars();
-      const parts = equippedParts();
-      let atk = state.skills.attack * 3;
-      let def = state.skills.defense * 3;
-      let spd = 0;
-      cars.forEach(c => { atk += c.atk; def += c.def; spd += c.spd; });
-      parts.forEach(p => { atk += p.atk; def += p.def; spd += p.spd; });
-      const cond = clamp(state.health / maxHealth(), 0.55, 1);
-      const power = Math.round((atk * 1.15 + def * 0.85 + spd * 0.22) * cond);
-      const active = carById(state.activeCar) || CARS[0];
-      const hp = active.hp + parts.reduce((s, p) => s + p.atk, 0);
-      return { atk, def, spd, power, hp, cond, cars, parts };
+    function pushFeed(msg) {
+      state.feed.unshift(msg);
+      state.feed = state.feed.slice(0, 8);
     }
 
-    function missionProgress(id) {
-      return state.missions[id] || { runs: 0, mastery: 0 };
-    }
-    function districtComplete(id) {
-      const d = DISTRICTS.find(x => x.id === id);
-      return d.missions.every(m => missionProgress(m.id).runs > 0);
-    }
-    function districtUnlocked(index) {
-      if (index <= 0) return true;
-      return districtComplete(DISTRICTS[index - 1].id);
-    }
-    function masteryTier(runs) {
-      if (runs >= 8) return 3;
-      if (runs >= 4) return 2;
-      if (runs >= 1) return 1;
-      return 0;
-    }
-
-    function toast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add("show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1800);
+    function addXp(amount) {
+      state.xp += amount;
+      let leveled = 0;
+      while (state.xp >= xpNeed(state.level)) {
+        state.xp -= xpNeed(state.level);
+        state.level += 1;
+        state.skillPoints += 3;
+        state.fuel = maxFuel();
+        state.integrity = maxIntegrity();
+        state.focus = maxFocus();
+        leveled += 1;
+      }
+      return leveled;
     }
 
     function showSheet(html) {
@@ -699,418 +854,514 @@
     }
     function hideSheet() { overlay.classList.remove("show"); }
 
-    function addXp(amount) {
-      state.xp += amount;
-      let leveled = 0;
-      while (state.xp >= xpNeed(state.level)) {
-        state.xp -= xpNeed(state.level);
-        state.level += 1;
-        state.skillPoints += 1;
-        leveled += 1;
-      }
-      if (leveled) toast("Level " + state.level + "! +" + leveled + " Skill Point");
-    }
+    function setBanner(obj) { banner = obj; }
 
-    function spendEnergy(n) {
-      tickRegen();
-      if (state.energy < n) { toast("Not enough Energy"); return false; }
-      if (state.energy >= maxEnergy()) state.energyTs = now();
-      state.energy -= n;
-      return true;
-    }
-    function spendStamina(n) {
-      tickRegen();
-      if (state.stamina < n) { toast("Not enough Stamina"); return false; }
-      if (state.stamina >= maxStamina()) state.staminaTs = now();
-      state.stamina -= n;
-      return true;
-    }
-
-    function tickRegen() {
-      const t = now();
-      regenPool(state, "energy", "energyTs", maxEnergy(), ENERGY_REGEN_MS, t);
-      regenPool(state, "stamina", "staminaTs", maxStamina(), STAMINA_REGEN_MS, t);
-      regenPool(state, "health", "healthTs", maxHealth(), HEALTH_REGEN_MS, t);
-      const incomeElapsed = Math.min(INCOME_CAP_MS, Math.max(0, t - state.incomeTs));
-      if (incomeElapsed > 0) {
-        state.incomeBank += incomeRate() * (incomeElapsed / 60000);
-        state.incomeTs = t;
-      }
-    }
-
-    function timerText(value, max, ts, interval) {
-      if (value >= max) return "";
-      const left = Math.max(0, interval - (now() - ts));
-      const s = Math.ceil(left / 1000);
-      const m = Math.floor(s / 60);
-      const r = s % 60;
-      return m + ":" + String(r).padStart(2, "0");
-    }
-
-    function repairCost() {
-      const missing = maxHealth() - state.health;
-      if (missing <= 0) return 0;
-      return Math.max(20, Math.round(missing * (3.2 - state.skills.repair * 0.25)));
-    }
-
-    function netWorth() {
-      const carWorth = state.cars.reduce((s, id) => s + (carById(id)?.cost || 0), 0);
-      const partWorth = PARTS.reduce((s, p) => s + (state.parts[p.id] || 0) * p.cost, 0);
-      const propWorth = PROPS.reduce((s, p) => s + (state.props[p.id] || 0) * p.cost, 0);
-      return state.cash + state.bank + carWorth + partWorth + propWorth;
-    }
-
-    function streetRank() {
-      const idx = clamp(Math.floor((state.level - 1) / 3), 0, RANKS.length - 1);
-      return RANKS[idx];
-    }
-
-    function currentRivals() {
-      const stats = raceStats();
-      const seed = state.rivalSeed + state.level * 17;
+    function carListExpanded() {
       const list = [];
-      for (let i = 0; i < 4; i++) {
-        const wobble = ((seed * (i + 3) * 13) % 21) - 8;
-        const power = Math.max(12, Math.round(stats.power * (0.82 + i * 0.07) + wobble));
-        list.push({
-          id: "r" + i,
-          name: RIVAL_NAMES[(seed + i * 3) % RIVAL_NAMES.length],
-          crew: 2 + ((seed + i) % 5),
-          car: RIVAL_CARS[clamp(Math.floor(state.level / 3) + (i % 2), 0, RIVAL_CARS.length - 1)],
-          power,
-          payout: 80 + state.level * 28 + i * 35,
-          xp: 10 + state.level * 2 + i * 2,
-          stamina: 1 + (i > 2 ? 1 : 0),
-          hot: false
-        });
-      }
-      list.push({
-        id: "hot",
-        name: "Hot Rival " + RIVAL_NAMES[(seed + 9) % RIVAL_NAMES.length],
-        crew: 6 + (state.level % 4),
-        car: RIVAL_CARS[clamp(Math.floor(state.level / 2) + 1, 0, RIVAL_CARS.length - 1)],
-        power: Math.round(stats.power * 1.18 + 8),
-        payout: 260 + state.level * 70,
-        xp: 28 + state.level * 4,
-        stamina: 3,
-        hot: true
+      CARS.forEach(c => {
+        const n = state.cars[c.id] || 0;
+        for (let i = 0; i < n; i++) list.push(c);
       });
       return list;
     }
 
-    function findMission(id) {
-      for (const d of DISTRICTS) {
-        const m = d.missions.find(x => x.id === id);
-        if (m) return { district: d, mission: m };
-      }
-      return null;
-    }
-
-    function canRunMission(m) {
-      if (m.reqCar && !state.cars.includes(m.reqCar)) return { ok: false, reason: "car" };
-      if (state.energy < m.energy) return { ok: false, reason: "energy" };
-      if (busy) return { ok: false, reason: "busy" };
-      return { ok: true };
-    }
-
-    function startMission(id) {
-      const found = findMission(id);
-      if (!found) return;
-      const m = found.mission;
-      const gate = canRunMission(m);
-      if (!gate.ok) {
-        if (gate.reason === "car") {
-          toast("Need " + carById(m.reqCar).name);
-          garageTab = "cars";
-          setTab("garage");
+    function crewStats() {
+      const n = usableCrew();
+      const cars = carListExpanded().sort((a, b) => (b.speed + b.handling) - (a.speed + a.handling)).slice(0, n);
+      let speed = state.skills.speed;
+      let handling = state.skills.handling;
+      cars.forEach(c => { speed += c.speed; handling += c.handling; });
+      const usedGroups = {};
+      PARTS.forEach(p => {
+        let copies = Math.min(state.parts[p.id] || 0, n);
+        if (p.group) {
+          const already = usedGroups[p.group] || 0;
+          copies = Math.min(copies, Math.max(0, n - already));
+          usedGroups[p.group] = already + copies;
         }
-        return;
-      }
-      if (!spendEnergy(m.energy)) return;
-      const rival = {
-        name: m.boss ? found.district.name + " Boss" : "Street Pack",
-        car: m.reqCar ? carById(m.reqCar).name : "Night Coupe",
-        power: m.power,
-        color: m.boss ? "#ff3355" : "#ff8a3c"
-      };
-      beginRace({
-        kind: "mission",
-        mission: m,
-        district: found.district,
-        rival,
-        title: m.name
+        speed += copies * p.speed;
+        handling += copies * p.handling;
       });
+      return { speed, handling, cars, n };
     }
 
-    function startRival(id) {
-      const rival = currentRivals().find(r => r.id === id);
-      if (!rival || busy) return;
-      if (!spendStamina(rival.stamina)) return;
-      beginRace({
-        kind: "rival",
-        rival: Object.assign({ color: rival.hot ? "#ff3cac" : "#7a5cff" }, rival),
-        title: rival.hot ? "Hot Rival" : "Street Race"
-      });
-    }
-
-    function beginRace(payload) {
-      busy = true;
-      race = {
-        t: 0,
-        nitro: false,
-        nitroUsed: false,
-        nitroWindow: false,
-        payload,
-        playerX: 0.18,
-        rivalX: 0.22,
-        done: false
-      };
-      raceBanner.textContent = payload.title;
-      raceBanner.classList.add("show");
-      nitroBtn.classList.add("show");
-      nitroBtn.classList.remove("hot");
-      nitroBtn.textContent = "TAP NITRO";
-      renderPanel();
-      save();
-      syncHud();
-    }
-
-    function tapNitro() {
-      if (!race || race.done || race.nitroUsed) return;
-      race.nitroUsed = true;
-      if (race.nitroWindow) {
-        race.nitro = true;
-        nitroBtn.classList.add("hot");
-        nitroBtn.textContent = "NITRO!";
-        toast("Perfect launch");
-      } else {
-        nitroBtn.textContent = "LATE";
+    function currentRivals() {
+      const seed = state.rivalSeed + state.level * 19;
+      const list = [];
+      for (let i = 0; i < 6; i++) {
+        const level = Math.max(1, state.level + ((seed + i * 3) % 3) - 1);
+        const crew = [4, 4, 3, 1, 2, 5][i];
+        const car = CARS[clamp(Math.floor((level - 1) / 3) + i, 0, CARS.length - 1)];
+        list.push({
+          id: "r" + i,
+          name: RIVAL_NAMES[i],
+          level,
+          crew,
+          carId: car.id,
+          speed: 12 + level * 6 + crew * 4 + ((seed + i) % 7),
+          handling: 10 + level * 5 + crew * 3 + ((seed + i * 2) % 6)
+        });
       }
+      return list;
     }
 
-    function finishRace() {
-      if (!race || race.done) return;
-      race.done = true;
-      const stats = raceStats();
-      const rivalPower = race.payload.rival.power;
-      const playerPower = stats.power + (race.nitro ? 10 : 0);
-      const win = playerPower + 2 >= rivalPower * 0.92;
-      const dmg = win ? 4 : 9;
-      state.health = Math.max(1, state.health - dmg);
-      if (state.health < maxHealth()) state.healthTs = now();
-
-      if (race.payload.kind === "mission") {
-        const m = race.payload.mission;
-        if (win) {
-          state.cash += m.cash;
-          addXp(m.xp);
-          const prog = missionProgress(m.id);
-          const before = masteryTier(prog.runs);
-          prog.runs += 1;
-          const after = masteryTier(prog.runs);
-          prog.mastery = after;
-          state.missions[m.id] = prog;
-          if (after > before) {
-            state.skillPoints += 1;
-            toast("Mastery up! +1 Skill Point");
-          } else {
-            toast("Mission clear +" + money(m.cash));
-          }
-          if (m.boss) {
-            state.bosses[race.payload.district.id] = true;
-            maybeUnlockCrew();
-          }
-        } else {
-          toast("Wrecked — tune up and retry");
-        }
-      } else {
-        const rival = race.payload.rival;
-        if (win) {
-          const mult = 1 + Math.min(state.streak, 8) * 0.08;
-          const payout = Math.round(rival.payout * mult);
-          state.cash += payout;
-          addXp(rival.xp);
-          state.wins += 1;
-          state.streak += 1;
-          state.bestStreak = Math.max(state.bestStreak, state.streak);
-          toast("Win +" + money(payout) + (state.streak > 1 ? " · streak x" + state.streak : ""));
-        } else {
-          const loss = Math.min(state.cash, Math.round(state.cash * 0.08));
-          state.cash -= loss;
-          state.losses += 1;
-          state.streak = 0;
-          toast(loss ? "Lost " + money(loss) + " unbanked cash" : "Rival took the line");
-        }
-        state.rivalSeed = (state.rivalSeed + 17) % 100000;
-      }
-
-      save();
-      syncHud();
-      setTimeout(() => {
-        race = null;
-        busy = false;
-        nitroBtn.classList.remove("show", "hot");
-        raceBanner.classList.remove("show");
-        renderPanel();
-        syncHud();
-      }, 700);
+    function findRival(id, payback) {
+      if (payback) return state.payback.find(r => r.id === id);
+      return currentRivals().find(r => r.id === id);
     }
 
-    function maybeUnlockCrew() {
-      CREW.forEach(member => {
-        if (member.unlock && state.bosses[member.unlock] && !state.crew.includes(member.id)) {
-          state.crew.push(member.id);
-          toast(member.name + " joined the crew");
-        }
-      });
+    function missionProgress(id) { return state.missions[id] || { runs: 0, mastery: 0 }; }
+    function masteryTier(runs) {
+      if (runs >= 8) return 3;
+      if (runs >= 4) return 2;
+      if (runs >= 1) return 1;
+      return 0;
     }
 
+    function repairCost() {
+      const missing = maxIntegrity() - state.integrity;
+      if (missing <= 0) return 0;
+      return Math.max(40, Math.round(missing * (8 + state.level * 1.4)));
+    }
+
+    function buyProp(id) {
+      tick();
+      const p = propById(id);
+      if (!p) return;
+      if (state.level < p.unlock) { setBanner({ kind: "lose", title: "Locked", text: p.name + " unlocks at level " + p.unlock + "." }); render(); return; }
+      const owned = state.props[id] || 0;
+      if (p.maxOwn && owned >= p.maxOwn) { setBanner({ kind: "lose", title: "Limit reached", text: p.name + " is limited to own 1." }); render(); return; }
+      const cost = nextPropCost(p);
+      if (state.cash < cost) { setBanner({ kind: "lose", title: "Need cash", text: "Need " + moneyFull(cost) + " to buy " + p.name + "." }); render(); return; }
+      state.cash -= cost;
+      state.props[id] = owned + 1;
+      setBanner({ kind: "win", title: "Property purchased", text: p.name + " added. Owned: " + state.props[id] + ". Net income now " + moneyFull(netIncome()) + " per cycle." });
+      save(); render();
+    }
+    function sellProp(id) {
+      tick();
+      const p = propById(id);
+      const owned = state.props[id] || 0;
+      if (!p || owned <= 0) return;
+      const refund = Math.round(p.cost * SELL_RATE);
+      state.props[id] = owned - 1;
+      state.cash += refund;
+      setBanner({ kind: "win", title: "Property sold", text: p.name + " sold for " + moneyFull(refund) + ". Owned: " + state.props[id] + "." });
+      save(); render();
+    }
     function buyCar(id) {
-      const car = carById(id);
-      if (!car || state.cars.includes(id)) return;
-      if (state.cash < car.cost) { toast("Need " + money(car.cost)); return; }
-      state.cash -= car.cost;
-      state.cars.push(id);
-      state.activeCar = id;
-      toast(car.name + " added to garage");
-      save(); syncHud(); renderPanel();
+      tick();
+      const c = carById(id);
+      if (!c) return;
+      if (state.level < c.unlock) { setBanner({ kind: "lose", title: "Locked", text: c.name + " unlocks at level " + c.unlock + "." }); render(); return; }
+      if (state.cash < c.cost) { setBanner({ kind: "lose", title: "Need cash", text: "Need " + moneyFull(c.cost) + " to buy " + c.name + "." }); render(); return; }
+      state.cash -= c.cost;
+      state.cars[id] = (state.cars[id] || 0) + 1;
+      setBanner({ kind: "win", title: "Car purchased", text: c.name + " added. Owned: " + state.cars[id] + ". Upkeep now " + moneyFull(totalUpkeep()) + "." });
+      save(); render();
     }
-    function selectCar(id) {
-      if (!state.cars.includes(id)) return;
-      state.activeCar = id;
-      save(); renderPanel();
+    function sellCar(id) {
+      tick();
+      const c = carById(id);
+      const owned = state.cars[id] || 0;
+      if (!c || owned <= 0) return;
+      if (ownedCars() <= 1) { setBanner({ kind: "lose", title: "Need a car", text: "Keep at least one car for street jobs and races." }); render(); return; }
+      const refund = Math.round(c.cost * SELL_RATE);
+      state.cars[id] = owned - 1;
+      state.cash += refund;
+      setBanner({ kind: "win", title: "Car sold", text: c.name + " sold for " + moneyFull(refund) + ". Owned: " + state.cars[id] + "." });
+      save(); render();
     }
     function buyPart(id) {
-      const part = partById(id);
-      if (!part) return;
-      if (state.cash < part.cost) { toast("Need " + money(part.cost)); return; }
-      state.cash -= part.cost;
+      tick();
+      const p = partById(id);
+      if (!p) return;
+      if (state.level < p.unlock) { setBanner({ kind: "lose", title: "Locked", text: p.name + " unlocks at level " + p.unlock + "." }); render(); return; }
+      if (state.cash < p.cost) { setBanner({ kind: "lose", title: "Need cash", text: "Need " + moneyFull(p.cost) + " to buy " + p.name + "." }); render(); return; }
+      state.cash -= p.cost;
       state.parts[id] = (state.parts[id] || 0) + 1;
-      toast(part.name + " installed");
-      save(); syncHud(); renderPanel();
+      setBanner({ kind: "win", title: "Part purchased", text: p.name + " x" + state.parts[id] + ". Parts upkeep included in cycle costs." });
+      save(); render();
     }
-    function buyProp(id) {
-      const prop = PROPS.find(p => p.id === id);
-      if (!prop) return;
-      if (state.cash < prop.cost) { toast("Need " + money(prop.cost)); return; }
-      state.cash -= prop.cost;
-      state.props[id] = (state.props[id] || 0) + 1;
-      toast(prop.name + " purchased");
-      save(); syncHud(); renderPanel();
+    function sellPart(id) {
+      tick();
+      const p = partById(id);
+      const owned = state.parts[id] || 0;
+      if (!p || owned <= 0) return;
+      const refund = Math.round(p.cost * SELL_RATE);
+      state.parts[id] = owned - 1;
+      state.cash += refund;
+      setBanner({ kind: "win", title: "Part sold", text: p.name + " sold for " + moneyFull(refund) + ". Owned: x" + state.parts[id] + "." });
+      save(); render();
     }
-    function collectIncome() {
-      tickRegen();
-      const amt = Math.floor(state.incomeBank);
-      if (amt <= 0) { toast("No income ready"); return; }
-      state.cash += amt;
-      state.incomeBank -= amt;
-      toast("Collected " + money(amt));
-      save(); syncHud(); renderPanel();
+
+    function runMission(id) {
+      tick();
+      let mission = null, district = null;
+      DISTRICTS.forEach(d => d.missions.forEach(m => { if (m.id === id) { mission = m; district = d; } }));
+      if (!mission) return;
+      if (state.level < district.unlock) { setBanner({ kind: "lose", title: "District locked", text: district.name + " unlocks at level " + district.unlock + "." }); render(); return; }
+      if (mission.reqCar && !(state.cars[mission.reqCar] > 0)) {
+        setBanner({ kind: "lose", title: "Need car", text: "This job needs a " + carById(mission.reqCar).name + ".", jump: "cars" });
+        render(); return;
+      }
+      if (mission.reqPart && !(state.parts[mission.reqPart] > 0)) {
+        setBanner({ kind: "lose", title: "Need part", text: "This job needs a " + partById(mission.reqPart).name + ".", jump: "parts" });
+        render(); return;
+      }
+      if (state.fuel < mission.fuel) { setBanner({ kind: "lose", title: "Need Fuel", text: "This job costs " + mission.fuel + " Fuel." }); render(); return; }
+      if (state.fuel >= maxFuel()) state.fuelTs = now();
+      state.fuel -= mission.fuel;
+      state.cash += mission.cash;
+      const leveled = addXp(mission.xp);
+      const prog = missionProgress(mission.id);
+      const before = masteryTier(prog.runs);
+      prog.runs += 1;
+      const after = masteryTier(prog.runs);
+      prog.mastery = after;
+      state.missions[mission.id] = prog;
+      let extra = "";
+      if (after > before) { state.skillPoints += 1; extra = " Mastery up! +1 Skill Point."; }
+      if (leveled) extra += " Level " + state.level + "! +" + (leveled * 3) + " Skill Points.";
+      const text = mission.name + " complete. +" + moneyFull(mission.cash) + ", +" + mission.xp + " XP, Fuel -" + mission.fuel + "." + extra;
+      setBanner({ kind: "win", title: "Job complete", text });
+      pushFeed(text);
+      save(); render();
     }
-    function recruit(id) {
-      const member = CREW.find(c => c.id === id);
-      if (!member || state.crew.includes(id)) return;
-      if (member.unlock) { toast("Beat the district boss to recruit"); return; }
-      if (state.cash < member.cost) { toast("Need " + money(member.cost)); return; }
-      state.cash -= member.cost;
-      state.crew.push(id);
-      toast(member.name + " joined");
-      save(); syncHud(); renderPanel();
+
+    function raceRival(id, payback) {
+      tick();
+      const rival = findRival(id, payback);
+      if (!rival) return;
+      if (state.focus < 1) { setBanner({ kind: "lose", title: "Need Focus", text: "Rival races cost 1 Focus." }); render(); return; }
+      if (state.integrity < MIN_RACE_INTEGRITY) {
+        setBanner({ kind: "lose", title: "Integrity too low", text: "Need at least " + MIN_RACE_INTEGRITY + " Integrity to race. Repair in Home.", jump: "repair" });
+        render(); return;
+      }
+      if (state.focus >= maxFocus()) state.focusTs = now();
+      state.focus -= 1;
+      const stats = crewStats();
+      const luck = ((state.rivalSeed + rival.level * 3 + state.wins) % 9) - 4;
+      const playerScore = stats.speed + Math.round(stats.handling * 0.15) + luck;
+      const rivalScore = rival.handling + Math.round(rival.speed * 0.2) + rival.crew * 2;
+      const win = playerScore >= rivalScore;
+      const dmg = win ? 5 : 9;
+      if (state.integrity >= maxIntegrity()) state.integrityTs = now();
+      state.integrity = Math.max(0, state.integrity - dmg);
+      let cashDelta = 0;
+      let xpGain = 0;
+      if (win) {
+        cashDelta = 180 + state.level * 40 + rival.crew * 25 + (payback ? 120 : 0);
+        xpGain = 6 + state.level + (payback ? 4 : 0);
+        state.cash += cashDelta;
+        const leveled = addXp(xpGain);
+        state.wins += 1;
+        if (payback) state.payback = state.payback.filter(r => r.id !== rival.id);
+        const extra = leveled ? " Level " + state.level + "!" : "";
+        const text = "Victory vs " + rival.name + ". +" + moneyFull(cashDelta) + ", +" + xpGain + " XP, Integrity -" + dmg + ". Your crew " + stats.speed + " Speed / " + stats.handling + " Handling (" + stats.n + " cars) vs rival crew " + rival.crew + ", " + carById(rival.carId).name + " " + rival.speed + "/" + rival.handling + "." + extra;
+        setBanner({ kind: "win", title: payback ? "Payback complete" : "Victory", text, raceAgain: { id: rival.id, payback: false } });
+        pushFeed(text);
+      } else {
+        cashDelta = Math.min(state.cash, Math.round(40 + state.level * 18 + rival.level * 10));
+        state.cash -= cashDelta;
+        state.losses += 1;
+        xpGain = 1;
+        addXp(xpGain);
+        if (!state.payback.some(r => r.name === rival.name)) {
+          state.payback.push(Object.assign({}, rival, { id: "p" + now() + rival.name }));
+        }
+        const text = "Defeat vs " + rival.name + ". Lost " + moneyFull(cashDelta) + " unbanked cash, Integrity -" + dmg + ". Rival added to Payback. Your crew " + stats.speed + " Speed / " + stats.handling + " Handling vs " + rival.speed + "/" + rival.handling + ".";
+        setBanner({ kind: "lose", title: "Defeat", text, raceAgain: { id: rival.id, payback: !!payback }, repair: true });
+        pushFeed(text);
+      }
+      save(); render();
     }
+
+    function refreshRivals() {
+      state.rivalSeed = (state.rivalSeed + 31) % 100000;
+      setBanner({ kind: "win", title: "List refreshed", text: "New rival crews rolled around your level." });
+      save(); render();
+    }
+
+    function hireCrew() {
+      tick();
+      const cost = 400 + state.crewSize * state.crewSize * 180;
+      if (state.cash < cost) { setBanner({ kind: "lose", title: "Need cash", text: "Hiring the next crew member costs " + moneyFull(cost) + "." }); render(); return; }
+      state.cash -= cost;
+      state.crewSize += 1;
+      const name = HIRE_NAMES[(state.crewSize + state.level) % HIRE_NAMES.length];
+      state.crewNames.push(name);
+      setBanner({ kind: "win", title: "Crew hired", text: name + " joined. Crew Size " + state.crewSize + ". Buy a car for every member." });
+      save(); render();
+    }
+
+    function claimInvite() {
+      tick();
+      const t = now();
+      if (t - (state.lastInvite || 0) < 10 * 60 * 1000 && state.level < 3) {
+        setBanner({ kind: "lose", title: "Invite cooling down", text: "Crew-code invites can be claimed again after a short wait, or sooner as you level." });
+        render(); return;
+      }
+      state.lastInvite = t;
+      state.crewSize += 1;
+      state.crewNames.push("Recruit" + state.crewSize);
+      setBanner({ kind: "win", title: "Invite claimed", text: "A racer joined with your crew code " + state.crewCode + ". Crew Size " + state.crewSize + "." });
+      save(); render();
+    }
+
     function spendSkill(key) {
-      if (state.skillPoints <= 0) { toast("No Skill Points"); return; }
+      if (state.skillPoints <= 0) { setBanner({ kind: "lose", title: "No Skill Points", text: "Level up or master street jobs to earn Skill Points." }); render(); return; }
       state.skillPoints -= 1;
       state.skills[key] += 1;
-      if (key === "energy") state.energy = Math.min(maxEnergy(), state.energy + 2);
-      if (key === "stamina") state.stamina = Math.min(maxStamina(), state.stamina + 1);
-      if (key === "repair") state.health = Math.min(maxHealth(), state.health + 8);
-      toast("Skill upgraded");
-      save(); syncHud(); renderPanel();
+      if (key === "fuel") state.fuel = Math.min(maxFuel(), state.fuel + 10);
+      if (key === "integrity") state.integrity = Math.min(maxIntegrity(), state.integrity + 10);
+      if (key === "focus") state.focus = Math.min(maxFocus(), state.focus + 1);
+      setBanner({ kind: "win", title: "Skill allocated", text: "Skill Point spent. " + state.skillPoints + " remaining." });
+      save(); render();
     }
+
     function bankMove(dir) {
       const input = document.getElementById("bankAmt");
       const amt = Math.max(0, Math.floor(Number(input && input.value) || 0));
-      if (!amt) { toast("Enter an amount"); return; }
+      if (!amt) { setBanner({ kind: "lose", title: "Enter amount", text: "Type a cash amount to deposit or withdraw." }); render(); return; }
       if (dir === "in") {
-        if (state.cash < amt) { toast("Not enough cash"); return; }
+        if (state.cash < amt) { setBanner({ kind: "lose", title: "Need cash", text: "Not enough cash on hand." }); render(); return; }
+        const fee = Math.round(amt * 0.1);
         state.cash -= amt;
-        state.bank += amt;
+        state.bank += amt - fee;
+        setBanner({ kind: "win", title: "Deposited", text: moneyFull(amt) + " deposited. 10% fee " + moneyFull(fee) + ". Bank " + moneyFull(state.bank) + "." });
       } else {
-        if (state.bank < amt) { toast("Not enough in bank"); return; }
+        if (state.bank < amt) { setBanner({ kind: "lose", title: "Need bank cash", text: "Not enough in the bank." }); render(); return; }
         state.bank -= amt;
         state.cash += amt;
+        setBanner({ kind: "win", title: "Withdrawn", text: moneyFull(amt) + " moved to cash on hand." });
       }
-      save(); syncHud(); renderPanel();
+      save(); render();
     }
+
     function doRepair() {
+      tick();
       const cost = repairCost();
-      if (!cost) { toast("Car is clean"); return; }
-      if (state.cash < cost) { toast("Need " + money(cost)); return; }
-      state.cash -= cost;
-      state.health = maxHealth();
-      toast("Repaired for " + money(cost));
-      save(); syncHud(); renderPanel();
+      if (!cost) { setBanner({ kind: "win", title: "Already clean", text: "Integrity is already at max." }); render(); return; }
+      if (state.cash + state.bank < cost) { setBanner({ kind: "lose", title: "Need cash", text: "Repair costs " + moneyFull(cost) + "." }); render(); return; }
+      if (state.cash >= cost) state.cash -= cost;
+      else { const rest = cost - state.cash; state.cash = 0; state.bank -= rest; }
+      state.integrity = maxIntegrity();
+      setBanner({ kind: "win", title: "Repaired", text: "Integrity restored to " + maxIntegrity() + " for " + moneyFull(cost) + "." });
+      save(); render();
     }
+
     function confirmReset() {
       showSheet(`<h2>Reset Save?</h2><p>This wipes cash, cars, crew, and street progress on this device.</p>
         <div class="sheet-actions">
-          <button class="act alt" id="cancelReset" type="button">Cancel</button>
-          <button class="act" id="doReset" type="button">Reset</button>
+          <button class="btn grey" id="cancelReset" type="button">Cancel</button>
+          <button class="btn" id="doReset" type="button">Reset</button>
         </div>`);
       document.getElementById("cancelReset").onclick = hideSheet;
       document.getElementById("doReset").onclick = () => {
         localStorage.removeItem(SAVE_KEY);
+        localStorage.removeItem(SAVE_KEY_V1);
         state = defaultState();
+        banner = null;
         hideSheet();
         save();
-        syncHud();
-        renderPanel();
-        toast("Save reset");
+        render();
       };
     }
 
-    function setTab(name) {
-      tab = name;
-      document.querySelectorAll(".navbtn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
-      renderPanel();
+    function carSvg(car) {
+      const c = car.color || "#ccc";
+      const glass = "#1b2838";
+      let body = `<path d="M10 40 L18 26 H40 L52 20 H70 L84 34 V44 H10 Z" fill="${c}"/>`;
+      let glassPath = `<path d="M40 26 H52 L58 22 H68 L74 32 H36 Z" fill="${glass}"/>`;
+      if (car.body === "hatch") {
+        body = `<path d="M12 40 L18 28 H46 L58 22 H70 L80 34 V44 H12 Z" fill="${c}"/>`;
+        glassPath = `<path d="M46 28 H58 L64 24 H70 L74 33 H42 Z" fill="${glass}"/>`;
+      } else if (car.body === "sedan") {
+        body = `<path d="M8 40 L16 28 H38 L48 20 H68 L84 34 V44 H8 Z" fill="${c}"/>`;
+        glassPath = `<path d="M38 28 H48 L54 22 H66 L74 32 H34 Z" fill="${glass}"/>`;
+      } else if (car.body === "vette") {
+        body = `<path d="M8 41 L16 28 H36 L50 18 H72 L86 34 V44 H8 Z" fill="${c}"/>`;
+        glassPath = `<path d="M36 28 H50 L58 20 H70 L78 32 H32 Z" fill="${glass}"/>`;
+      } else if (car.body === "porsche") {
+        body = `<path d="M8 40 L18 27 H42 L54 20 H70 L84 33 V44 H8 Z" fill="${c}"/>`;
+        glassPath = `<path d="M42 27 H54 L60 22 H70 L76 32 H38 Z" fill="${glass}"/>`;
+      } else if (car.body === "hyper") {
+        body = `<path d="M6 42 L16 28 H34 L48 16 H68 L86 32 V44 H6 Z" fill="${c}"/><path d="M70 22 L84 28 L80 34 H68 Z" fill="${c}"/>`;
+        glassPath = `<path d="M34 28 H48 L56 18 H66 L74 30 H30 Z" fill="${glass}"/>`;
+      } else if (car.body === "lambo") {
+        body = `<path d="M5 42 L14 30 H30 L46 16 H64 L88 34 V44 H5 Z" fill="${c}"/>`;
+        glassPath = `<path d="M30 30 H46 L54 18 H62 L74 32 H26 Z" fill="${glass}"/>`;
+      } else if (car.body === "veyron") {
+        body = `<path d="M6 41 L14 27 H36 L48 18 H74 L88 34 V44 H6 Z" fill="${c}"/><path d="M48 18 H74 L80 26 H52 Z" fill="#111"/>`;
+        glassPath = `<path d="M36 27 H48 L54 20 H70 L78 32 H32 Z" fill="${glass}"/>`;
+      } else if (car.body === "gt") {
+        body = `<path d="M8 40 L16 27 H38 L50 19 H70 L84 33 V44 H8 Z" fill="${c}"/>`;
+        glassPath = `<path d="M38 27 H50 L56 21 H68 L76 32 H34 Z" fill="${glass}"/>`;
+      }
+      return `<svg viewBox="0 0 92 62" xmlns="http://www.w3.org/2000/svg"><rect width="92" height="62" fill="#0b0d12"/><ellipse cx="46" cy="50" rx="36" ry="5" fill="#000" opacity=".5"/>${body}${glassPath}<rect x="78" y="34" width="7" height="3" rx="1" fill="#ffe9a0"/><rect x="10" y="35" width="6" height="3" fill="#ff5a5a"/><circle cx="26" cy="45" r="8" fill="#111"/><circle cx="68" cy="45" r="8" fill="#111"/><circle cx="26" cy="45" r="3.4" fill="#9ca3af"/><circle cx="68" cy="45" r="3.4" fill="#9ca3af"/></svg>`;
     }
 
-    function renderPanel() {
-      if (tab === "missions") panel.innerHTML = renderMissions();
-      else if (tab === "race") panel.innerHTML = renderRace();
-      else if (tab === "garage") panel.innerHTML = renderGarage();
-      else if (tab === "crew") panel.innerHTML = renderCrew();
-      else panel.innerHTML = renderProfile();
-      bindPanel();
+    function propSvg(id) {
+      const scenes = {
+        foodcart: `<rect width="92" height="62" fill="#1a120c"/><rect x="18" y="22" width="50" height="24" fill="#c45c26"/><rect x="22" y="16" width="42" height="8" fill="#e8a317"/><circle cx="30" cy="48" r="5" fill="#222"/><circle cx="58" cy="48" r="5" fill="#222"/>`,
+        tireshop: `<rect width="92" height="62" fill="#12161c"/><rect x="10" y="18" width="72" height="32" fill="#2a3340"/><circle cx="30" cy="36" r="10" fill="#111" stroke="#888" stroke-width="3"/><circle cx="58" cy="36" r="10" fill="#111" stroke="#888" stroke-width="3"/>`,
+        detail: `<rect width="92" height="62" fill="#101820"/><rect x="12" y="16" width="68" height="34" fill="#1e3a4c"/><path d="M20 40 Q46 18 72 40" fill="none" stroke="#7dd3fc" stroke-width="3"/>`,
+        bodyshop: `<rect width="92" height="62" fill="#16120e"/><rect x="8" y="14" width="76" height="36" fill="#3f3a34"/><rect x="18" y="24" width="24" height="16" fill="#6b7280"/><rect x="50" y="24" width="24" height="16" fill="#9ca3af"/>`,
+        tuning: `<rect width="92" height="62" fill="#0e1218"/><rect x="10" y="20" width="72" height="30" fill="#1f2937"/><rect x="18" y="28" width="56" height="8" fill="#f59e0b"/>`,
+        diner: `<rect width="92" height="62" fill="#1a1020"/><rect x="10" y="18" width="72" height="32" fill="#7f1d1d"/><rect x="16" y="24" width="18" height="12" fill="#fde68a"/><rect x="40" y="24" width="18" height="12" fill="#fde68a"/>`,
+        carwash: `<rect width="92" height="62" fill="#0b3b2e"/><rect x="6" y="8" width="12" height="46" fill="#e5e7eb"/><rect x="74" y="8" width="12" height="46" fill="#e5e7eb"/><rect x="18" y="10" width="56" height="8" fill="#14532d"/><path d="M24 20 q7 8 0 16 q7 8 0 16" fill="none" stroke="#f59e0b" stroke-width="5"/><path d="M46 18 q7 8 0 16 q7 8 0 16" fill="none" stroke="#fbbf24" stroke-width="5"/><path d="M68 20 q-7 8 0 16 q-7 8 0 16" fill="none" stroke="#f59e0b" stroke-width="5"/><rect x="34" y="42" width="24" height="10" rx="2" fill="#dc2626"/>`,
+        gas: `<rect width="92" height="62" fill="#1e293b"/><rect x="0" y="0" width="92" height="14" fill="#b91c1c"/><rect x="0" y="14" width="92" height="4" fill="#f8fafc"/><rect x="10" y="24" width="12" height="26" fill="#e5e7eb"/><rect x="40" y="24" width="12" height="26" fill="#e5e7eb"/><rect x="70" y="24" width="12" height="26" fill="#e5e7eb"/><rect x="12" y="28" width="8" height="8" fill="#38bdf8"/><rect x="42" y="28" width="8" height="8" fill="#38bdf8"/><rect x="72" y="28" width="8" height="8" fill="#38bdf8"/><rect x="6" y="50" width="80" height="8" fill="#111"/>`,
+        garage: `<rect width="92" height="62" fill="#111827"/><rect x="4" y="6" width="84" height="50" fill="#1f2937"/><rect x="8" y="10" width="76" height="6" fill="#9ca3af"/><rect x="10" y="20" width="22" height="12" fill="#374151"/><rect x="36" y="20" width="22" height="12" fill="#374151"/><rect x="62" y="20" width="22" height="12" fill="#374151"/><rect x="14" y="38" width="24" height="12" rx="2" fill="#2563eb"/><rect x="50" y="38" width="24" height="12" rx="2" fill="#d1d5db"/><circle cx="20" cy="50" r="2" fill="#111"/><circle cx="32" cy="50" r="2" fill="#111"/><circle cx="56" cy="50" r="2" fill="#111"/><circle cx="68" cy="50" r="2" fill="#111"/>`,
+        dyno: `<rect width="92" height="62" fill="#0b1220"/><rect x="10" y="14" width="72" height="36" fill="#172554"/><circle cx="46" cy="32" r="12" fill="none" stroke="#38bdf8" stroke-width="3"/>`,
+        import: `<rect width="92" height="62" fill="#111"/><rect x="8" y="12" width="76" height="38" fill="#1f2937"/><path d="M16 40 L24 28 H68 L76 40 Z" fill="#dc2626"/>`,
+        speedway: `<rect width="92" height="62" fill="#14532d"/><ellipse cx="46" cy="32" rx="34" ry="18" fill="none" stroke="#e5e7eb" stroke-width="4"/><ellipse cx="46" cy="32" rx="20" ry="9" fill="#166534"/>`
+      };
+      return `<svg viewBox="0 0 92 62" xmlns="http://www.w3.org/2000/svg">${scenes[id] || scenes.foodcart}</svg>`;
     }
 
-    function renderMissions() {
-      const stats = raceStats();
-      let html = `<div class="districts">` + DISTRICTS.map((d, i) => {
-        const open = districtUnlocked(i);
-        const short = { eastside: "Eastside", harbor: "Harbor", downtown: "Downtown", canyon: "Canyon", syndicate: "Syndicate" };
-        return `<button class="chipbtn ${d.id === districtId ? "active" : ""}" data-district="${d.id}" type="button">${open ? short[d.id] : "Locked"}</button>`;
+    function partSvg(art) {
+      const arts = {
+        intake: `<path d="M8 38 C14 16 28 14 32 28 C36 12 50 16 46 34" fill="none" stroke="#ef4444" stroke-width="7" stroke-linecap="round"/><rect x="44" y="30" width="14" height="12" rx="2" fill="#991b1b"/><rect x="10" y="36" width="10" height="8" rx="2" fill="#7f1d1d"/>`,
+        turbo: `<circle cx="28" cy="28" r="15" fill="#d1d5db"/><circle cx="28" cy="28" r="7" fill="#111"/><circle cx="28" cy="28" r="3" fill="#9ca3af"/><rect x="40" y="22" width="18" height="14" rx="2" fill="#9ca3af"/><rect x="52" y="18" width="6" height="22" fill="#6b7280"/>`,
+        exhaust: `<path d="M16 12 v28 M32 10 v30" stroke="#e5e7eb" stroke-width="6" stroke-linecap="round"/><ellipse cx="16" cy="42" rx="7" ry="4" fill="#9ca3af"/><ellipse cx="32" cy="42" rx="7" ry="4" fill="#9ca3af"/>`,
+        manifold: `<path d="M10 40 H24 V20 H36 V40 H48 V16 H58" fill="none" stroke="#f3f4f6" stroke-width="5" stroke-linejoin="round"/><rect x="8" y="38" width="8" height="6" fill="#9ca3af"/>`,
+        coil: `<path d="M24 12 v36" stroke="#f59e0b" stroke-width="4"/><path d="M18 16 h12 M18 24 h12 M18 32 h12 M18 40 h12" stroke="#fbbf24" stroke-width="3"/>`,
+        brake: `<circle cx="32" cy="30" r="14" fill="#6b7280"/><circle cx="32" cy="30" r="6" fill="#111"/><rect x="42" y="22" width="10" height="16" fill="#ef4444"/>`,
+        tire: `<circle cx="32" cy="30" r="16" fill="#111"/><circle cx="32" cy="30" r="8" fill="#4b5563"/>`,
+        spoiler: `<path d="M10 34 H54 L50 26 H14 Z" fill="#e5e7eb"/><rect x="28" y="34" width="6" height="10" fill="#9ca3af"/>`,
+        nitro: `<rect x="22" y="12" width="16" height="34" rx="6" fill="#38bdf8"/><rect x="26" y="8" width="8" height="6" fill="#94a3b8"/>`,
+        ecu: `<rect x="14" y="16" width="36" height="26" fill="#1d4ed8"/><rect x="18" y="20" width="8" height="6" fill="#93c5fd"/><rect x="30" y="20" width="8" height="6" fill="#93c5fd"/>`,
+        cage: `<path d="M12 42 V18 H52 V42" fill="none" stroke="#f3f4f6" stroke-width="3"/><path d="M12 18 L32 10 L52 18" fill="none" stroke="#f3f4f6" stroke-width="3"/>`,
+        glass: `<path d="M12 40 L20 16 H48 L56 40 Z" fill="#93c5fd" opacity=".8"/>`
+      };
+      return `<svg viewBox="0 0 64 52" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="52" fill="#0a0a0a"/>${arts[art] || arts.intake}</svg>`;
+    }
+
+    function bannerHtml() {
+      if (!banner) return "";
+      let actions = "";
+      if (banner.jump === "cars") actions += `<button class="btn" data-jump="cars" type="button">Cars</button>`;
+      if (banner.jump === "parts") actions += `<button class="btn" data-jump="parts" type="button">Car Parts</button>`;
+      if (banner.jump === "repair" || banner.repair) actions += `<button class="btn" data-repair="1" type="button">Repair</button>`;
+      if (banner.raceAgain) actions += `<button class="btn" data-raceagain="${banner.raceAgain.id}" data-payback="${banner.raceAgain.payback ? "1" : "0"}" type="button">Race Again</button>`;
+      return `<div class="banner ${banner.kind || ""}"><h3>${banner.title}</h3><p>${banner.text}</p>${actions ? `<div class="btnrow">${actions}</div>` : ""}</div>`;
+    }
+
+    function renderProperties() {
+      let html = bannerHtml();
+      PROPS.forEach(p => {
+        const owned = state.props[p.id] || 0;
+        const locked = state.level < p.unlock;
+        const cost = nextPropCost(p);
+        const atCap = p.maxOwn && owned >= p.maxOwn;
+        html += `<div class="list-item ${locked ? "locked" : ""}">
+          <div class="thumb">${propSvg(p.id)}</div>
+          <div>
+            <div class="item-name">${p.name}</div>
+            <div class="item-meta">${p.fuelBoost ? `<span class="inc">${p.note}</span>` : `<span class="inc">Income: ${moneyFull(p.income)}</span>`}
+            ${p.limit ? `<div class="note">${p.limit}</div>` : ""}
+            ${locked ? `<div>Unlocks at level ${p.unlock}</div>` : ""}</div>
+          </div>
+          <div class="buycol">
+            <div class="price">${money(cost)}</div>
+            <div class="owned">Owned: ${owned}</div>
+            <div class="btnrow">
+              <button class="btn" data-buyprop="${p.id}" type="button" ${locked || atCap ? "disabled" : ""}>Buy</button>
+              <button class="btn sell" data-sellprop="${p.id}" type="button" ${owned > 0 ? "" : "disabled"}>Sell</button>
+            </div>
+          </div>
+        </div>`;
+      });
+      return html;
+    }
+
+    function renderHome() {
+      let html = `<div class="subtabs">
+        <button class="${homeSub === "overview" ? "active" : ""}" data-homesub="overview" type="button">Overview</button>
+        <button class="${homeSub === "props" ? "active" : ""}" data-homesub="props" type="button">Properties</button>
+        <button class="${homeSub === "bank" ? "active" : ""}" data-homesub="bank" type="button">Bank</button>
+        <button class="${homeSub === "skills" ? "active" : ""}" data-homesub="skills" type="button">Skills</button>
+      </div>`;
+      if (homeSub === "props") return html + renderProperties();
+      html += bannerHtml();
+      if (homeSub === "overview") {
+        const stats = crewStats();
+        html += `<div class="card">
+          <h3>Street Status</h3>
+          <div class="statsgrid">
+            <div><span>Net Income</span><b>${moneyFull(netIncome())}</b></div>
+            <div><span>Property Income</span><b>${moneyFull(propertyIncome())}</b></div>
+            <div><span>Upkeep</span><b>${moneyFull(totalUpkeep())}</b></div>
+            <div><span>Crew Power</span><b>${stats.speed} / ${stats.handling}</b></div>
+            <div><span>Wins</span><b>${state.wins}</b></div>
+            <div><span>Losses</span><b>${state.losses}</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row"><div><h3>Repair Shop</h3><div class="meta">Restore Integrity to ${maxIntegrity()} · ${repairCost() ? moneyFull(repairCost()) : "No damage"}</div></div>
+          <button class="btn" id="repairBtn" type="button">Repair</button></div>
+        </div>
+        <div class="card"><div class="meta">Banked ${moneyFull(state.bank)} · Unbanked cash can be lost in races.</div></div>
+        <div class="feed">${state.feed.map(x => `<div>${x}</div>`).join("")}</div>
+        <div class="card"><button class="btn wide grey" id="resetBtn" type="button">Reset Save</button></div>`;
+      } else if (homeSub === "bank") {
+        html += `<div class="card">
+          <h3>Bank</h3>
+          <div class="meta">On hand ${moneyFull(state.cash)} · Banked ${moneyFull(state.bank)} · 10% deposit fee. Banked cash is safe from rivals.</div>
+          <div style="margin:8px 0"><input id="bankAmt" type="number" min="1" inputmode="numeric" placeholder="Amount"></div>
+          <div class="btnrow">
+            <button class="btn" id="depBtn" type="button">Deposit</button>
+            <button class="btn grey" id="wdBtn" type="button">Withdraw</button>
+          </div>
+        </div>`;
+      } else {
+        const skills = [
+          ["fuel", "+Max Fuel", state.skills.fuel, "Max Fuel " + maxFuel()],
+          ["integrity", "+Max Integrity", state.skills.integrity, "Max Integrity " + maxIntegrity()],
+          ["focus", "+Max Focus", state.skills.focus, "Max Focus " + maxFocus()],
+          ["speed", "+Speed", state.skills.speed, "Speed skill " + state.skills.speed],
+          ["handling", "+Handling", state.skills.handling, "Handling skill " + state.skills.handling]
+        ];
+        html += `<div class="card"><h3>Skill Points</h3><div class="meta">${state.skillPoints} unspent · Level ${state.level}</div></div>`;
+        skills.forEach(([key, label, n, meta]) => {
+          html += `<div class="card skillrow"><div><h3>${label}</h3><div class="meta">${meta} · Rank ${n}</div></div>
+            <button class="btn" data-skill="${key}" type="button">+</button></div>`;
+        });
+      }
+      return html;
+    }
+
+    function renderStreet() {
+      let html = `<div class="subtabs">
+        <button class="${streetSub === "jobs" ? "active" : ""}" data-streetsub="jobs" type="button">Jobs</button>
+        <button class="${streetSub === "props" ? "active" : ""}" data-streetsub="props" type="button">Properties</button>
+      </div>`;
+      if (streetSub === "props") return html + renderProperties();
+      html += bannerHtml();
+      html += `<div class="districts">` + DISTRICTS.map(d => {
+        const open = state.level >= d.unlock;
+        return `<button class="chip ${d.id === districtId ? "active" : ""}" data-district="${d.id}" type="button">${open ? d.name : "Lv " + d.unlock}</button>`;
       }).join("") + `</div>`;
-      const idx = DISTRICTS.findIndex(d => d.id === districtId);
-      if (!districtUnlocked(idx)) {
-        html += `<div class="card locked"><h3>District locked</h3><div class="meta">Clear every mission in the previous district to unlock this strip.</div></div>`;
+      const d = DISTRICTS.find(x => x.id === districtId) || DISTRICTS[0];
+      if (state.level < d.unlock) {
+        html += `<div class="card"><h3>${d.name} locked</h3><div class="meta">Reach level ${d.unlock} to run these jobs.</div></div>`;
         return html;
       }
-      const d = DISTRICTS[idx];
-      html += `<div class="section-title">${d.name} · Power ${stats.power}</div>`;
       d.missions.forEach(m => {
         const prog = missionProgress(m.id);
         const tier = masteryTier(prog.runs);
-        const needCar = m.reqCar && !state.cars.includes(m.reqCar);
-        html += `<div class="card">
+        const needCar = m.reqCar && !(state.cars[m.reqCar] > 0);
+        const needPart = m.reqPart && !(state.parts[m.reqPart] > 0);
+        html += `<div class="mission">
           <div class="row">
             <div>
-              <h3>${m.boss ? "★ " : ""}${m.name}</h3>
-              <div class="meta">E${m.energy} · ${money(m.cash)} · ${m.xp} XP · Need ${m.power} PWR${m.reqCar ? " · " + carById(m.reqCar).name : ""}</div>
+              <div class="item-name">${m.name}</div>
+              <div class="item-meta">Fuel ${m.fuel} · ${moneyFull(m.cash)} · ${m.xp} XP${m.reqCar ? " · " + carById(m.reqCar).name : ""}${m.reqPart ? " · " + partById(m.reqPart).name : ""}</div>
             </div>
-            ${needCar
-              ? `<button class="act gold" data-buycar="${m.reqCar}" type="button">Buy</button>`
-              : `<button class="act" data-mission="${m.id}" type="button" ${busy ? "disabled" : ""}>Go</button>`}
+            ${needCar ? `<button class="btn" data-jump="cars" type="button">Cars</button>`
+              : needPart ? `<button class="btn" data-jump="parts" type="button">Parts</button>`
+              : `<button class="btn" data-mission="${m.id}" type="button">Do Job</button>`}
           </div>
           <div class="mastery"><span class="${tier >= 1 ? "on" : ""}"></span><span class="${tier >= 2 ? "on" : ""}"></span><span class="${tier >= 3 ? "on" : ""}"></span></div>
           <div class="meta">Mastery ${prog.runs}/8 · Skill Point at 1 / 4 / 8 clears</div>
@@ -1120,463 +1371,253 @@
     }
 
     function renderRace() {
-      const stats = raceStats();
-      const streakMult = (1 + Math.min(state.streak, 8) * 0.08).toFixed(2);
-      let html = `<div class="section-title">Rivals · Power ${stats.power} · Streak x${streakMult}</div>`;
-      currentRivals().forEach(r => {
-        html += `<div class="card">
-          <div class="row">
-            <div>
-              <h3>${r.hot ? "🔥 " : ""}${r.name}</h3>
-              <div class="meta">Crew ${r.crew} · ${r.car} · PWR ${r.power}<br>S${r.stamina} · ${money(r.payout)} · ${r.xp} XP</div>
-            </div>
-            <button class="act ${r.hot ? "gold" : ""}" data-rival="${r.id}" type="button" ${busy ? "disabled" : ""}>Race</button>
-          </div>
-        </div>`;
-      });
-      html += `<div class="meta">Losses skim 8% of unbanked cash. Deposit in Profile → Bank.</div>`;
-      return html;
-    }
-
-    function renderGarage() {
-      const stats = raceStats();
+      const payN = state.payback.length;
       let html = `<div class="subtabs">
-        <button class="chipbtn ${garageTab === "cars" ? "active" : ""}" data-gtab="cars" type="button">Cars</button>
-        <button class="chipbtn ${garageTab === "parts" ? "active" : ""}" data-gtab="parts" type="button">Parts</button>
-        <button class="chipbtn ${garageTab === "props" ? "active" : ""}" data-gtab="props" type="button">Properties</button>
+        <button class="${raceSub === "rivals" ? "active" : ""}" data-racesub="rivals" type="button">Race Rival Crew</button>
+        <button class="${raceSub === "payback" ? "active" : ""}" data-racesub="payback" type="button">Payback (${payN})</button>
       </div>`;
-      if (garageTab === "cars") {
-        html += `<div class="section-title">Loadout uses best ${crewSize()} car${crewSize() === 1 ? "" : "s"}</div>`;
-        CARS.forEach(c => {
-          const owned = state.cars.includes(c.id);
-          html += `<div class="card">
-            <div class="row">
-              <div>
-                <h3>${c.name}${state.activeCar === c.id ? " · Active" : ""}</h3>
-                <div class="meta">ATK ${c.atk} · DEF ${c.def} · SPD ${c.spd} · ${owned ? "Owned" : money(c.cost)}</div>
-              </div>
-              ${owned
-                ? `<button class="act alt" data-select="${c.id}" type="button">${state.activeCar === c.id ? "On" : "Use"}</button>`
-                : `<button class="act" data-buycar="${c.id}" type="button">Buy</button>`}
-            </div>
-          </div>`;
-        });
-      } else if (garageTab === "parts") {
-        html += `<div class="section-title">Best ${crewSize()} parts auto-equip · ATK ${stats.atk} DEF ${stats.def}</div>`;
-        PARTS.forEach(p => {
-          html += `<div class="card">
-            <div class="row">
-              <div>
-                <h3>${p.name}</h3>
-                <div class="meta">ATK +${p.atk} · DEF +${p.def} · SPD +${p.spd} · Owned ${state.parts[p.id] || 0} · ${money(p.cost)}</div>
-              </div>
-              <button class="act" data-buypart="${p.id}" type="button">Buy</button>
-            </div>
-          </div>`;
-        });
-      } else {
-        html += `<div class="card">
-          <div class="row">
-            <div>
-              <h3>Collect Income</h3>
-              <div class="meta">${money(incomeRate())}/min · Ready ${money(state.incomeBank)}</div>
-            </div>
-            <button class="act gold" id="collectBtn" type="button">Collect</button>
-          </div>
-        </div>`;
-        PROPS.forEach(p => {
-          html += `<div class="card">
-            <div class="row">
-              <div>
-                <h3>${p.name}</h3>
-                <div class="meta">${money(p.rate)}/min · Owned ${state.props[p.id] || 0} · ${money(p.cost)}</div>
-              </div>
-              <button class="act" data-buyprop="${p.id}" type="button">Buy</button>
-            </div>
-          </div>`;
-        });
+      html += bannerHtml();
+      html += `<div class="race-row" style="background:rgba(0,0,0,.35);font-weight:700">
+        <div></div><div>Crew Member</div><div class="crew-n" style="font-size:12px;line-height:1.1">Crew<br>Size</div><div></div>
+      </div>`;
+      const rows = raceSub === "payback" ? state.payback : currentRivals();
+      if (!rows.length) {
+        html += `<div class="card"><h3>No payback rivals</h3><div class="meta">Rivals who beat you show up here with bonus cash and XP.</div></div>`;
       }
+      rows.forEach(r => {
+        const car = carById(r.carId) || CARS[0];
+        html += `<div class="race-row">
+          <div class="thumb">${carSvg(car)}</div>
+          <div><button class="rname" data-profile="${r.id}" type="button">${r.name}</button><div class="rlvl">Level ${r.level}</div></div>
+          <div class="crew-n">${r.crew}</div>
+          <button class="btn" data-race="${r.id}" data-payback="${raceSub === "payback" ? "1" : "0"}" type="button">Race</button>
+        </div>`;
+      });
+      html += `<div class="card"><button class="btn wide" id="refreshBtn" type="button">Refresh List</button>
+        <div class="meta" style="margin-top:8px">Each race costs 1 Focus and needs ${MIN_RACE_INTEGRITY}+ Integrity. Results resolve instantly.</div></div>`;
       return html;
     }
 
-    function renderCrew() {
-      const stats = raceStats();
-      let html = `<div class="card">
-        <h3>Crew Size ${crewSize()}</h3>
-        <div class="meta">Race Attack & Defense auto-equip your best cars and parts up to Crew Size.</div>
-        <div class="statsgrid">
-          <div><span>Attack</span><b>${stats.atk}</b></div>
-          <div><span>Defense</span><b>${stats.def}</b></div>
-          <div><span>Speed</span><b>${stats.spd}</b></div>
-          <div><span>Power</span><b>${stats.power}</b></div>
-        </div>
-      </div>
-      <div class="section-title">District Bosses</div>`;
-      DISTRICTS.forEach((d, i) => {
-        html += `<div class="card ${districtUnlocked(i) ? "" : "locked"}">
-          <div class="row"><h3>${d.name}</h3><div class="meta">${state.bosses[d.id] ? "Cleared" : districtUnlocked(i) ? "Open" : "Locked"}</div></div>
-        </div>`;
-      });
-      html += `<div class="section-title">Recruit</div>`;
-      html += `<div class="card"><h3>You</h3><div class="meta">Street captain · always in the crew</div></div>`;
-      CREW.forEach(m => {
-        const owned = state.crew.includes(m.id);
-        html += `<div class="card">
-          <div class="row">
-            <div>
-              <h3>${m.name}</h3>
-              <div class="meta">${m.role}${m.unlock ? " · Boss unlock" : " · " + money(m.cost)}</div>
+    function renderCars() {
+      if (carsView === "parts") {
+        const nextLock = PARTS.filter(p => p.unlock > state.level).sort((a, b) => a.unlock - b.unlock)[0];
+        let html = `<div class="headrow"><h2>Car Parts <span class="upkeep">(Upkeep ${moneyFull(PARTS.reduce((s, p) => s + (state.parts[p.id] || 0) * p.upkeep, 0))})</span></h2>
+          <button class="btn grey" data-carsview="cars" type="button">Cars</button></div>`;
+        if (nextLock) html += `<div class="lockbar">🔒 Unlock more car parts at level ${nextLock.unlock}.</div>`;
+        html += bannerHtml();
+        html += `<div class="parts-tabs">
+          <button class="${partCat === "perf" ? "active" : ""}" data-partcat="perf" type="button">Performance</button>
+          <button class="${partCat === "handle" ? "active" : ""}" data-partcat="handle" type="button">Handling</button>
+          <button class="${partCat === "extra" ? "active" : ""}" data-partcat="extra" type="button">Extra</button>
+        </div><div class="part-grid">`;
+        PARTS.filter(p => p.cat === partCat).forEach(p => {
+          const owned = state.parts[p.id] || 0;
+          const locked = state.level < p.unlock;
+          html += `<div class="part-card ${locked ? "locked" : ""}" data-buypart="${locked ? "" : p.id}">
+            <h3>${p.name}</h3>
+            <div class="part-mid">${partSvg(p.art)}
+              <div>
+                <div class="statline"><span class="dot spd">S</span>${p.speed}</div>
+                <div class="statline"><span class="dot hnd">H</span>${p.handling}</div>
+              </div>
             </div>
-            ${owned ? `<button class="act alt" type="button" disabled>In</button>` : `<button class="act" data-recruit="${m.id}" type="button">${m.unlock ? "Lock" : "Hire"}</button>`}
+            <div class="part-foot">
+              <span class="price">${moneyFull(p.cost)}</span>
+              <span class="cnt">x${owned}</span>
+            </div>
+            ${owned > 0 ? `<button class="btn sell mini-sell" data-sellpart="${p.id}" type="button">Sell</button>` : ""}
+          </div>`;
+        });
+        html += `</div>`;
+        return html;
+      }
+      let html = `<div class="headrow"><h2>Cars <span class="upkeep">(Upkeep ${moneyFull(CARS.reduce((s, c) => s + (state.cars[c.id] || 0) * c.upkeep, 0))})</span></h2>
+        <button class="btn grey" data-carsview="parts" type="button">Car Parts</button></div>`;
+      html += bannerHtml();
+      CARS.forEach(c => {
+        const owned = state.cars[c.id] || 0;
+        const locked = state.level < c.unlock;
+        html += `<div class="list-item">
+          <div class="thumb">${carSvg(c)}</div>
+          <div>
+            <div class="item-name">${c.name}</div>
+            <div class="item-meta">${c.speed} Speed ${c.handling} Handling<br><span class="up">Upkeep: ${moneyFull(c.upkeep)}</span>${locked ? "<br>Unlocks at level " + c.unlock : ""}</div>
+          </div>
+          <div class="buycol">
+            <div class="price">${money(c.cost)}</div>
+            <div class="owned">Owned: ${owned}</div>
+            <div class="btnrow">
+              <button class="btn" data-buycar="${c.id}" type="button" ${locked ? "disabled" : ""}>Buy</button>
+              <button class="btn sell" data-sellcar="${c.id}" type="button" ${owned > 0 ? "" : "disabled"}>Sell</button>
+            </div>
           </div>
         </div>`;
       });
       return html;
     }
 
-    function renderProfile() {
-      const skills = [
-        ["energy", "+Max Energy", state.skills.energy],
-        ["stamina", "+Max Stamina", state.skills.stamina],
-        ["attack", "+Attack", state.skills.attack],
-        ["defense", "+Defense", state.skills.defense],
-        ["repair", "+Repair / Health", state.skills.repair]
-      ];
-      let html = `<div class="card">
-        <h3>${streetRank()}</h3>
-        <div class="meta">Level ${state.level} · ${state.skillPoints} Skill Points unspent</div>
-      </div>
-      <div class="section-title">Skill Points</div>`;
-      skills.forEach(([key, label, n]) => {
-        html += `<div class="card skillrow">
-          <div><h3>${label}</h3><div class="meta">Rank ${n}</div></div>
-          <button class="act" data-skill="${key}" type="button">+</button>
-        </div>`;
-      });
-      html += `<div class="section-title">Bank</div>
-      <div class="card">
-        <div class="meta">On hand ${money(state.cash)} · Banked ${money(state.bank)}</div>
-        <div style="margin:8px 0"><input id="bankAmt" type="number" min="1" inputmode="numeric" placeholder="Amount"></div>
-        <div class="row">
-          <button class="act gold" id="depBtn" type="button">Deposit</button>
-          <button class="act alt" id="wdBtn" type="button">Withdraw</button>
+    function renderRecruit() {
+      const stats = crewStats();
+      const hireCost = 400 + state.crewSize * state.crewSize * 180;
+      let html = bannerHtml();
+      html += `<div class="card">
+        <h3>Crew Size ${state.crewSize}</h3>
+        <div class="meta">Usable racers: ${stats.n} (need 1 car per member, max ${5 * state.level} by level). Crew Speed ${stats.speed} · Crew Handling ${stats.handling}.</div>
+        <div class="statsgrid">
+          <div><span>Crew Speed</span><b>${stats.speed}</b></div>
+          <div><span>Crew Handling</span><b>${stats.handling}</b></div>
+          <div><span>Cars Owned</span><b>${ownedCars()}</b></div>
+          <div><span>Your Code</span><b>${state.crewCode}</b></div>
         </div>
       </div>
-      <div class="section-title">Career</div>
-      <div class="card statsgrid">
-        <div><span>Wins</span><b>${state.wins}</b></div>
-        <div><span>Losses</span><b>${state.losses}</b></div>
-        <div><span>Win Streak</span><b>${state.streak}</b></div>
-        <div><span>Best Streak</span><b>${state.bestStreak}</b></div>
-        <div><span>Net Worth</span><b>${money(netWorth())}</b></div>
-        <div><span>Rank</span><b>${streetRank()}</b></div>
+      <div class="card">
+        <div class="row"><div><h3>Hire Street Racer</h3><div class="meta">${moneyFull(hireCost)}</div></div>
+        <button class="btn" id="hireBtn" type="button">Recruit</button></div>
       </div>
-      <button class="act" id="resetBtn" type="button" style="width:100%">Reset Save</button>`;
+      <div class="card">
+        <div class="row"><div><h3>Claim Crew Invite</h3><div class="meta">Simulated crew-code recruit for solo play.</div></div>
+        <button class="btn" id="inviteBtn" type="button">Invite</button></div>
+      </div>
+      <div class="card"><h3>Active Loadout</h3><div class="meta">${stats.cars.map(c => c.name).join(", ") || "No cars"}</div>
+        <div class="meta" style="margin-top:6px">Members: ${state.crewNames.join(", ")}</div></div>`;
       return html;
+    }
+
+    function syncHud() {
+      tick();
+      document.getElementById("cashVal").textContent = moneyFull(state.cash);
+      const net = netIncome();
+      const left = INCOME_CYCLE_MS - ((now() - state.incomeTs) % INCOME_CYCLE_MS);
+      document.getElementById("incomeVal").textContent = (net >= 0 ? "+" : "") + moneyFull(net) + " in " + fmtCycle(left);
+      const need = xpNeed(state.level);
+      document.getElementById("xpVal").textContent = "Exp: " + state.xp + "/" + need;
+      document.getElementById("xpFill").style.width = clamp(state.xp / need * 100, 0, 100) + "%";
+      const lvlBtn = document.getElementById("lvlBtn");
+      lvlBtn.textContent = state.skillPoints > 0 ? state.level + "!" : String(state.level);
+      lvlBtn.classList.toggle("hot", state.skillPoints > 0);
+      document.getElementById("fuelVal").textContent = state.fuel + " / " + maxFuel();
+      document.getElementById("intVal").textContent = state.integrity + " / " + maxIntegrity();
+      document.getElementById("focusVal").textContent = state.focus + " / " + maxFocus();
+      document.getElementById("fuelTimer").textContent = state.fuel >= maxFuel() ? "\u00a0" : fmtMs(FUEL_REGEN_MS - ((now() - state.fuelTs) % FUEL_REGEN_MS));
+      document.getElementById("intTimer").textContent = state.integrity >= maxIntegrity() ? "\u00a0" : fmtMs(INTEGRITY_REGEN_MS - ((now() - state.integrityTs) % INTEGRITY_REGEN_MS));
+      document.getElementById("focusTimer").textContent = state.focus >= maxFocus() ? "\u00a0" : fmtMs(FOCUS_REGEN_MS - ((now() - state.focusTs) % FOCUS_REGEN_MS));
+    }
+
+    function setTab(name) {
+      tab = name;
+      banner = null;
+      document.querySelectorAll(".navbtn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      renderPanel();
+      panel.scrollTop = 0;
+    }
+
+    function renderPanel(keepScroll) {
+      const y = panel.scrollTop;
+      panel.classList.toggle("racebg", tab === "race");
+      if (tab === "home") panel.innerHTML = renderHome();
+      else if (tab === "street") panel.innerHTML = renderStreet();
+      else if (tab === "race") panel.innerHTML = renderRace();
+      else if (tab === "cars") panel.innerHTML = renderCars();
+      else panel.innerHTML = renderRecruit();
+      bindPanel();
+      panel.scrollTop = keepScroll ? y : 0;
+    }
+
+    function render() {
+      syncHud();
+      renderPanel(true);
     }
 
     function bindPanel() {
-      panel.querySelectorAll("[data-district]").forEach(btn => {
-        btn.onclick = () => { districtId = btn.dataset.district; renderPanel(); };
+      panel.querySelectorAll("[data-homesub]").forEach(btn => { btn.onclick = () => { homeSub = btn.dataset.homesub; renderPanel(); panel.scrollTop = 0; }; });
+      panel.querySelectorAll("[data-streetsub]").forEach(btn => { btn.onclick = () => { streetSub = btn.dataset.streetsub; renderPanel(); panel.scrollTop = 0; }; });
+      panel.querySelectorAll("[data-racesub]").forEach(btn => { btn.onclick = () => { raceSub = btn.dataset.racesub; renderPanel(); panel.scrollTop = 0; }; });
+      panel.querySelectorAll("[data-carsview]").forEach(btn => { btn.onclick = () => { carsView = btn.dataset.carsview; renderPanel(); panel.scrollTop = 0; }; });
+      panel.querySelectorAll("[data-partcat]").forEach(btn => { btn.onclick = () => { partCat = btn.dataset.partcat; renderPanel(); panel.scrollTop = 0; }; });
+      panel.querySelectorAll("[data-district]").forEach(btn => { btn.onclick = () => { districtId = btn.dataset.district; renderPanel(); panel.scrollTop = 0; }; });
+      panel.querySelectorAll("[data-buyprop]").forEach(btn => { btn.onclick = () => buyProp(btn.dataset.buyprop); });
+      panel.querySelectorAll("[data-sellprop]").forEach(btn => { btn.onclick = () => sellProp(btn.dataset.sellprop); });
+      panel.querySelectorAll("[data-buycar]").forEach(btn => { btn.onclick = () => buyCar(btn.dataset.buycar); });
+      panel.querySelectorAll("[data-sellcar]").forEach(btn => { btn.onclick = () => sellCar(btn.dataset.sellcar); });
+      panel.querySelectorAll("[data-buypart]").forEach(el => {
+        el.onclick = (e) => {
+          if (e.target.closest("[data-sellpart]")) return;
+          if (el.dataset.buypart) buyPart(el.dataset.buypart);
+        };
       });
-      panel.querySelectorAll("[data-mission]").forEach(btn => {
-        btn.onclick = () => startMission(btn.dataset.mission);
+      panel.querySelectorAll("[data-sellpart]").forEach(btn => {
+        btn.onclick = (e) => { e.stopPropagation(); sellPart(btn.dataset.sellpart); };
       });
-      panel.querySelectorAll("[data-rival]").forEach(btn => {
-        btn.onclick = () => startRival(btn.dataset.rival);
+      panel.querySelectorAll("[data-mission]").forEach(btn => { btn.onclick = () => runMission(btn.dataset.mission); });
+      panel.querySelectorAll("[data-race]").forEach(btn => { btn.onclick = () => raceRival(btn.dataset.race, btn.dataset.payback === "1"); });
+      panel.querySelectorAll("[data-raceagain]").forEach(btn => { btn.onclick = () => raceRival(btn.dataset.raceagain, btn.dataset.payback === "1"); });
+      panel.querySelectorAll("[data-skill]").forEach(btn => { btn.onclick = () => spendSkill(btn.dataset.skill); });
+      panel.querySelectorAll("[data-jump]").forEach(btn => {
+        btn.onclick = () => {
+          if (btn.dataset.jump === "parts") { carsView = "parts"; setTab("cars"); }
+          else if (btn.dataset.jump === "cars") { carsView = "cars"; setTab("cars"); }
+        };
       });
-      panel.querySelectorAll("[data-gtab]").forEach(btn => {
-        btn.onclick = () => { garageTab = btn.dataset.gtab; renderPanel(); };
+      panel.querySelectorAll("[data-repair]").forEach(btn => { btn.onclick = doRepair; });
+      panel.querySelectorAll("[data-profile]").forEach(btn => {
+        btn.onclick = () => {
+          const rival = findRival(btn.dataset.profile, raceSub === "payback") || currentRivals().find(r => r.id === btn.dataset.profile);
+          if (!rival) return;
+          const car = carById(rival.carId);
+          showSheet(`<h2>${rival.name}</h2><p>Level ${rival.level} · Crew Size ${rival.crew}<br>${car.name}<br>${rival.speed} Speed ${rival.handling} Handling</p>
+            <div class="sheet-actions"><button class="btn" id="closeSheet" type="button">Close</button></div>`);
+          document.getElementById("closeSheet").onclick = hideSheet;
+        };
       });
-      panel.querySelectorAll("[data-buycar]").forEach(btn => {
-        btn.onclick = () => buyCar(btn.dataset.buycar);
-      });
-      panel.querySelectorAll("[data-select]").forEach(btn => {
-        btn.onclick = () => selectCar(btn.dataset.select);
-      });
-      panel.querySelectorAll("[data-buypart]").forEach(btn => {
-        btn.onclick = () => buyPart(btn.dataset.buypart);
-      });
-      panel.querySelectorAll("[data-buyprop]").forEach(btn => {
-        btn.onclick = () => buyProp(btn.dataset.buyprop);
-      });
-      panel.querySelectorAll("[data-recruit]").forEach(btn => {
-        btn.onclick = () => recruit(btn.dataset.recruit);
-      });
-      panel.querySelectorAll("[data-skill]").forEach(btn => {
-        btn.onclick = () => spendSkill(btn.dataset.skill);
-      });
-      const collectBtn = document.getElementById("collectBtn");
-      if (collectBtn) collectBtn.onclick = collectIncome;
+      const repairBtn = document.getElementById("repairBtn");
+      if (repairBtn) repairBtn.onclick = doRepair;
       const depBtn = document.getElementById("depBtn");
       if (depBtn) depBtn.onclick = () => bankMove("in");
       const wdBtn = document.getElementById("wdBtn");
       if (wdBtn) wdBtn.onclick = () => bankMove("out");
       const resetBtn = document.getElementById("resetBtn");
       if (resetBtn) resetBtn.onclick = confirmReset;
+      const hireBtn = document.getElementById("hireBtn");
+      if (hireBtn) hireBtn.onclick = hireCrew;
+      const inviteBtn = document.getElementById("inviteBtn");
+      if (inviteBtn) inviteBtn.onclick = claimInvite;
+      const refreshBtn = document.getElementById("refreshBtn");
+      if (refreshBtn) refreshBtn.onclick = refreshRivals;
     }
 
-    function syncHud() {
-      tickRegen();
-      document.getElementById("cashVal").textContent = money(state.cash);
-      document.getElementById("lvlVal").textContent = "Lv " + state.level;
-      document.getElementById("xpVal").textContent = state.xp + "/" + xpNeed(state.level);
-      document.getElementById("xpFill").style.width = clamp(state.xp / xpNeed(state.level) * 100, 0, 100) + "%";
-      document.getElementById("energyVal").textContent = state.energy + "/" + maxEnergy();
-      document.getElementById("staminaVal").textContent = state.stamina + "/" + maxStamina();
-      document.getElementById("healthVal").textContent = Math.round(state.health / maxHealth() * 100) + "%";
-      document.getElementById("energyTimer").textContent = timerText(state.energy, maxEnergy(), state.energyTs, ENERGY_REGEN_MS);
-      document.getElementById("staminaTimer").textContent = timerText(state.stamina, maxStamina(), state.staminaTs, STAMINA_REGEN_MS);
-      const sp = document.getElementById("spBadge");
-      document.getElementById("spVal").textContent = String(state.skillPoints);
-      sp.classList.toggle("show", state.skillPoints > 0);
-      document.getElementById("repairBtn").textContent = "Fix";
-    }
-
-    function resize() {
-      const rect = canvas.getBoundingClientRect();
-      dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = Math.max(1, Math.floor(rect.width));
-      H = Math.max(1, Math.floor(rect.height));
-      canvas.width = Math.floor(W * dpr);
-      canvas.height = Math.floor(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (!rain.length) seedFx();
-    }
-
-    function seedFx() {
-      rain = Array.from({ length: 46 }, () => ({
-        x: Math.random() * 400,
-        y: Math.random() * 300,
-        l: 8 + Math.random() * 14,
-        s: 180 + Math.random() * 160
-      }));
-      stars = Array.from({ length: 28 }, () => ({
-        x: Math.random(),
-        y: Math.random() * 0.38,
-        a: 0.3 + Math.random() * 0.7
-      }));
-    }
-
-    function drawSkyline(scroll, yBase, color, height, lights) {
-      ctx.fillStyle = color;
-      let x = -((scroll * 0.15) % 80);
-      let i = 0;
-      while (x < W + 40) {
-        const w = 28 + ((i * 17) % 26);
-        const h = height + ((i * 29) % 36);
-        ctx.fillRect(x, yBase - h, w, h);
-        if (lights) {
-          ctx.fillStyle = "rgba(255, 214, 120, 0.55)";
-          for (let wy = yBase - h + 6; wy < yBase - 8; wy += 8) {
-            for (let wx = x + 4; wx < x + w - 4; wx += 7) {
-              if (((wx + wy + i) | 0) % 3) ctx.fillRect(wx, wy, 2, 3);
-            }
-          }
-          ctx.fillStyle = color;
-        }
-        x += w + 6;
-        i++;
-      }
-    }
-
-    function drawCar(x, y, scale, car, flame, glow) {
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(scale, scale);
-      ctx.fillStyle = glow;
-      ctx.globalAlpha = 0.35;
-      ctx.beginPath();
-      ctx.ellipse(0, 16, 46, 8, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
-      if (flame) {
-        ctx.fillStyle = "#ff9a3c";
-        ctx.beginPath();
-        ctx.moveTo(-40, 6);
-        ctx.lineTo(-58 - Math.random() * 10, 2);
-        ctx.lineTo(-40, 12);
-        ctx.fill();
-        ctx.fillStyle = "#ffe08a";
-        ctx.beginPath();
-        ctx.moveTo(-40, 7);
-        ctx.lineTo(-50, 6);
-        ctx.lineTo(-40, 10);
-        ctx.fill();
-      }
-      ctx.fillStyle = car.color;
-      ctx.beginPath();
-      if (car.body === "hatch") {
-        ctx.moveTo(-36, 8); ctx.lineTo(-30, -6); ctx.lineTo(-8, -16); ctx.lineTo(18, -16); ctx.lineTo(34, -4); ctx.lineTo(38, 8);
-      } else if (car.body === "hyper") {
-        ctx.moveTo(-40, 8); ctx.lineTo(-28, -4); ctx.lineTo(-6, -14); ctx.lineTo(22, -12); ctx.lineTo(40, -2); ctx.lineTo(42, 8);
-      } else {
-        ctx.moveTo(-38, 8); ctx.lineTo(-32, -4); ctx.lineTo(-10, -15); ctx.lineTo(16, -15); ctx.lineTo(36, -3); ctx.lineTo(40, 8);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.fillStyle = car.accent;
-      ctx.fillRect(-8, -13, 22, 8);
-      ctx.fillStyle = "#fff6b0";
-      ctx.fillRect(30, -2, 8, 4);
-      ctx.fillStyle = "#111";
-      ctx.beginPath(); ctx.arc(-20, 10, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(22, 10, 8, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = car.accent;
-      ctx.beginPath(); ctx.arc(-20, 10, 3.2, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(22, 10, 3.2, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
-
-    function drawStage(dt) {
-      const t = performance.now() / 1000;
-      const racing = !!race;
-      const scroll = racing ? (race.t * 420) : (t * 28);
-      ctx.clearRect(0, 0, W, H);
-
-      const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, "#12081f");
-      sky.addColorStop(0.45, "#1a1030");
-      sky.addColorStop(1, "#07060f");
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, W, H);
-
-      stars.forEach(s => {
-        ctx.fillStyle = `rgba(255,255,255,${s.a})`;
-        ctx.fillRect(s.x * W, s.y * H, 1.4, 1.4);
-      });
-
-      drawSkyline(scroll * 0.4, H * 0.52, "#16122a", 28, false);
-      drawSkyline(scroll * 0.8, H * 0.56, "#1d1736", 40, true);
-
-      const roadY = H * 0.58;
-      ctx.fillStyle = "#141824";
-      ctx.fillRect(0, roadY, W, H - roadY);
-      ctx.fillStyle = "rgba(60,240,255,0.08)";
-      ctx.fillRect(0, roadY, W, 10);
-
-      ctx.strokeStyle = "rgba(255, 209, 102, 0.55)";
-      ctx.lineWidth = 3;
-      ctx.setLineDash([18, 16]);
-      ctx.lineDashOffset = -scroll;
-      ctx.beginPath();
-      ctx.moveTo(0, roadY + (H - roadY) * 0.48);
-      ctx.lineTo(W, roadY + (H - roadY) * 0.48);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = "rgba(255,60,172,0.12)";
-      ctx.fillRect(0, H * 0.86, W, H * 0.14);
-
-      rain.forEach(drop => {
-        drop.y += drop.s * dt;
-        drop.x -= 30 * dt;
-        if (drop.y > H) { drop.y = -10; drop.x = Math.random() * W; }
-        ctx.strokeStyle = "rgba(180, 220, 255, 0.28)";
-        ctx.beginPath();
-        ctx.moveTo(drop.x, drop.y);
-        ctx.lineTo(drop.x - 2, drop.y + drop.l);
-        ctx.stroke();
-      });
-
-      const active = carById(state.activeCar) || CARS[0];
-      const stats = raceStats();
-      if (!racing) {
-        drawCar(W * 0.52, H * 0.74 + Math.sin(t * 2) * 1.5, Math.min(1.15, W / 340), active, false, active.color);
-        ctx.fillStyle = "rgba(7,6,15,0.55)";
-        ctx.fillRect(8, 8, Math.min(210, W - 16), 54);
-        ctx.fillStyle = "#f4f0ff";
-        ctx.font = "700 13px sans-serif";
-        ctx.fillText(active.name, 16, 26);
-        ctx.fillStyle = "#3cf0ff";
-        ctx.font = "600 11px sans-serif";
-        ctx.fillText("HP " + stats.hp + "  ATK " + stats.atk + "  DEF " + stats.def, 16, 42);
-        ctx.fillStyle = "#ffd166";
-        ctx.fillText("Passive " + money(incomeRate()) + "/min  ·  " + money(state.incomeBank) + " ready", 16, 56);
-      } else {
-        race.t += dt * 1000;
-        const p = clamp(race.t / RACE_MS, 0, 1);
-        race.nitroWindow = race.t > 280 && race.t < 1100;
-        if (race.nitroWindow && !race.nitroUsed) nitroBtn.classList.add("hot");
-        const playerLead = 0.18 + p * (race.nitro ? 0.62 : 0.54) + (raceStats().spd / 800);
-        const rivalLead = 0.28 + p * 0.50 + (race.payload.rival.power / 1600);
-        const playerX = W * clamp(playerLead, 0.14, 0.84);
-        const rivalX = W * clamp(rivalLead, 0.22, 0.86);
-        for (let i = 0; i < 10; i++) {
-          ctx.strokeStyle = "rgba(255,255,255,0.12)";
-          ctx.beginPath();
-          ctx.moveTo((scroll * 2 + i * 40) % W, H * 0.62 + i * 6);
-          ctx.lineTo((scroll * 2 + i * 40) % W + 24, H * 0.62 + i * 6);
-          ctx.stroke();
-        }
-        const rivalCar = { color: race.payload.rival.color || "#ff8a3c", accent: "#fff", body: "coupe" };
-        drawCar(rivalX, H * 0.64, 0.82, rivalCar, true, rivalCar.color);
-        drawCar(playerX, H * 0.80, 1.08, active, true, active.color);
-        ctx.fillStyle = "rgba(7,6,15,0.5)";
-        ctx.fillRect(10, H - 18, W - 20, 8);
-        ctx.fillStyle = "#3cf0ff";
-        ctx.fillRect(10, H - 18, (W - 20) * p, 8);
-        if (race.t >= RACE_MS) finishRace();
-      }
-    }
-
-    function loop(ts) {
-      const dt = Math.min(0.05, (ts - lastFrame) / 1000);
-      lastFrame = ts;
-      hudAcc += dt;
-      if (hudAcc > 0.25) { hudAcc = 0; syncHud(); }
-      drawStage(dt);
-      requestAnimationFrame(loop);
-    }
-
-    document.getElementById("home").onclick = () => { location.href = "../index.html"; };
-    document.getElementById("repairBtn").onclick = doRepair;
-    document.getElementById("spBadge").onclick = () => setTab("profile");
-    nitroBtn.onclick = tapNitro;
-    canvas.addEventListener("pointerdown", () => { if (race) tapNitro(); });
-    document.querySelectorAll(".navbtn").forEach(btn => {
-      btn.onclick = () => setTab(btn.dataset.tab);
-    });
+    document.getElementById("lvlBtn").onclick = () => { homeSub = "skills"; setTab("home"); };
+    document.querySelectorAll(".navbtn").forEach(btn => { btn.onclick = () => setTab(btn.dataset.tab); });
     overlay.addEventListener("click", e => { if (e.target === overlay) hideSheet(); });
-    window.addEventListener("resize", resize);
-    window.addEventListener("orientationchange", resize);
-    document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else { applyOffline(state); syncHud(); } });
+    document.addEventListener("visibilitychange", () => { if (document.hidden) save(); else render(); });
     window.addEventListener("pagehide", save);
 
     window.RacingLive = {
       getState() {
+        tick();
         return {
           cash: state.cash, bank: state.bank, xp: state.xp, level: state.level,
-          skillPoints: state.skillPoints, energy: state.energy, stamina: state.stamina,
-          health: state.health, cars: state.cars.slice(), parts: Object.assign({}, state.parts),
-          props: Object.assign({}, state.props), incomeBank: state.incomeBank,
-          crew: state.crew.slice(), missions: JSON.parse(JSON.stringify(state.missions)),
-          wins: state.wins, losses: state.losses, streak: state.streak,
-          tab, garageTab, busy, racing: !!race, version: BUILD_VERSION,
-          power: raceStats().power, W, H
+          skillPoints: state.skillPoints, fuel: state.fuel, integrity: state.integrity, focus: state.focus,
+          cars: Object.assign({}, state.cars), parts: Object.assign({}, state.parts), props: Object.assign({}, state.props),
+          crewSize: state.crewSize, wins: state.wins, losses: state.losses, payback: state.payback.slice(),
+          tab, homeSub, streetSub, raceSub, carsView, partCat, version: BUILD_VERSION,
+          netIncome: netIncome(), upkeep: totalUpkeep(), maxFuel: maxFuel(), maxIntegrity: maxIntegrity(), maxFocus: maxFocus()
         };
       },
-      setTab, startMission, startRival, buyCar, buyPart, buyProp, collectIncome,
-      spendSkill, tapNitro, save,
+      setTab, buyProp, sellProp, buyCar, sellCar, buyPart, sellPart, runMission, raceRival, hireCrew, spendSkill, doRepair, save,
+      giveCash(n) { state.cash += n; save(); render(); },
+      setLevel(n) { state.level = n; save(); render(); },
+      setIntegrity(n) { state.integrity = n; save(); render(); },
       advanceClock(ms) {
-        state.energyTs -= ms;
-        state.staminaTs -= ms;
-        state.healthTs -= ms;
-        state.incomeTs -= ms;
-        state.lastTick -= ms;
-        tickRegen();
-        save();
-        syncHud();
-        renderPanel();
+        state.fuelTs -= ms; state.gasTs -= ms; state.integrityTs -= ms; state.focusTs -= ms; state.incomeTs -= ms; state.lastTick -= ms;
+        tick(); save(); render();
       }
     };
 
-    applyOffline(state);
+    tick();
     save();
-    resize();
-    syncHud();
-    renderPanel();
-    requestAnimationFrame(loop);
+    render();
+    hudTimer = setInterval(() => { syncHud(); }, 1000);
+    void hudTimer;
   })();
   </script>
 </body>
