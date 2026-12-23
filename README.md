@@ -11,7 +11,7 @@ GitHub Pages publishes the `docs/` folder. The same site is also available at [h
 | Game | File | Description |
 | --- | --- | --- |
 | Oil Rush | [`docs/games/oil-rush.html`](docs/games/oil-rush.html) | Turmoil-inspired oil drilling with a frontier Campaign and Quick Play: scan for pockets, place rigs, lay pipes, store crude, and sell to rival buyers. |
-| Racing Live | [`docs/games/racing-live.html`](docs/games/racing-live.html) | Storm8-inspired street-racing RPG: missions, rival races, garage upgrades, crew size, properties, and skill points. |
+| Racing Live | [`docs/games/racing-live.html`](docs/games/racing-live.html) | Storm8 Racing Live-style click RPG: properties, street jobs, rival/payback races, cars and parts, crew recruiting, bank, and skill points. |
 
 More single-file games can be added under `docs/games/` and listed on the selector in `docs/index.html`.
 
